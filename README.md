@@ -4,7 +4,8 @@
 
 Зараз реалізований тільки M1.1 checkout data/service slice: multi-item
 checkout, транзакційне списання stock і success/rollback test cases. Коміти:
-`1774a88` та `d696bbf`. Статус — `IMPLEMENTED-UNVERIFIED`: unit-тести й
+`1774a88` та `d696bbf`. Власник приймає результат за замовчуванням, якщо
+не просить виправлень. Технічний статус — `DB-UNVERIFIED`: unit-тести й
 typecheck проходять, але обидва PostgreSQL integration tests пропущені без
 ізольованої `_test` БД; міграцію наживо не застосовували.
 
