@@ -52,3 +52,5 @@ Miska — backend-система доставки їжі, що з'єднує к�
 | [`docs/requirements.md`](docs/requirements.md) | Офіційні вимоги курсу (методичка) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Як працює команда: гілки, комміти, PR, міграції |
 | [`docs/canons.md`](docs/canons.md) | Правила проєкту для схеми БД та SQL |
+| [`docs/team-work-plan.md`](docs/team-work-plan.md) | Чернетка M1-M7, запропоновані пакети та цільовий графік |
+| [`docs/task-board.md`](docs/task-board.md) | Спільна чернеткова дошка задач M1-M7 з чекбоксами |
