@@ -15,8 +15,6 @@ Only the M1 checkout transaction and its stock rollback evidence are in scope. C
 ## Files in this slice
 
 Each hand-written source/test/schema file has an `Owner` and `Files` header.
-`Author` is reserved for the person who actually wrote most of a file; it is
-not inferred from task ownership.
 The directories reflect only the required responsibilities: input/error
 handling, Prisma access, transaction orchestration, tests, and migrations.
 There is no HTTP or general application layer.

@@ -6,44 +6,39 @@
 > їхній код і тести створені, але DB-перевірка заблокована.
 
 Це окрема спільна checkbox-дошка; графік і ширший опис проєкту — у
-[`team-work-plan.md`](team-work-plan.md). Пункт позначається виконаним
-лише за критерієм свого рядка. Галочка в рядку артефакту означає, що
-код/тест створено й закомічено; це не означає, що задачу прийнято. Рядки
-технічної перевірки залишаються відкритими до потрібних тестів. Для M1.1
-прийняття Денисом — за замовчуванням після показу результату; окремого
-peer-review gate немає, а виправлення робиться, якщо він його запросить.
-Інші учасницькі пакети проходять review за своїм процесом. Skipped test
-не вважається PASS.
+[`team-work-plan.md`](team-work-plan.md). Галочка = пункт виконано;
+виконане відмічається в тому ж коміті, що й сама робота. Рядки
+DB-перевірки лишаються відкритими, доки тести реально не прогнані на
+`_test` БД — skipped test не вважається PASS. Інші учасницькі пакети
+проходять review за своїм процесом.
 
 ## Спільні стартові пункти
 
 - [ ] Лектор письмово погодив команду з 7 учасників.
 - [ ] Кожен учасник підтвердив свій пакет і доступний час.
+- [ ] Schema-owner додав міграціями колонки/таблиці, яких бракує пакетам
+      (`restaurants.cuisine`, `dish_categories`, `orders.updated_at`,
+      `couriers`) — до старту M2/M3/M6/M7, не всередині implementation PR.
 - [ ] Перевірено прототип та узгоджено спільні schema/checkout/payment/
       order-status/stock контракти до паралельних змін.
 - [ ] Baseline запускається з чистого checkout; фактичні команди
       migrate/seed/smoke зафіксовані після live-перевірки.
 
-## M1 — [@ezpectus](https://github.com/ezpectus) — M1.1 OWNER-ACCEPTED / DB-UNVERIFIED
+## M1 — [@ezpectus](https://github.com/ezpectus) — M1.1a/b DONE; DB verification pending
 
 Запропонований власник: Степаненко Денис (ІМ-051), тимлід.
 
-`M1.1a` і `M1.1b` реалізовані в `1774a88` / `d696bbf`, але мають статус
-`OWNER-ACCEPTED / DB-UNVERIFIED`: Денис приймає показаний результат, якщо
-не просить виправлень; окремого review gate для його власної задачі немає.
-Технічна перевірка заблокована: обидва PostgreSQL integration tests skipped
-без ізольованої `_test` БД, міграція не застосовувалась. Next action:
-запустити `npm run db:test:migrate` та `npm run test:integration` на `_test`
-БД. Contract: [`m1-checkout.md`](m1-checkout.md).
-Нижче окремо позначені створені артефакти та незавершена технічна перевірка.
+`M1.1a` і `M1.1b` реалізовані й закомічені (`1774a88` / `d696bbf`),
+Денис прийняв результат. Відкритий лише технічний gate: обидва PostgreSQL
+integration tests треба реально прогнати на ізольованій `_test` БД
+(`npm run db:test:migrate` + `npm run test:integration`) — на робочій
+машині поки немає PostgreSQL/Docker. Contract: [`m1-checkout.md`](m1-checkout.md).
 
 - [ ] M1.0 — погодити повний M1 пакет з командою; це не блокує окремі M1.1a/b.
-- [x] M1.1a artifact — multi-item checkout transaction і success test
-      закомічені (`1774a88`); DB verification ще не пройдена.
-- [x] M1.1b artifact — insufficient-stock rollback test закомічений
-      (`d696bbf`); integration test ще не запускався.
-- [ ] M1.1c technical verification — PostgreSQL `_test` integration run; `BLOCKED`,
-      обидва integration tests раніше були skipped.
+- [x] M1.1a — multi-item checkout transaction + success test (`1774a88`).
+- [x] M1.1b — insufficient-stock rollback proof test (`d696bbf`).
+- [ ] M1.1c — DB integration verification: прогнати обидва integration
+      tests на ізольованій `_test` БД; заблоковано середовищем.
 - [ ] M1.2 — courier assignment тільки для вільного замовлення;
       race-тест доводить одного переможця.
 - [ ] M1.3 — customer soft-delete, не втрачаючи історію замовлень.
