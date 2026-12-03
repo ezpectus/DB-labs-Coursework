@@ -2,12 +2,15 @@
 
 > **DRAFT, 03.12.2026.** Власники M1-M7 запропоновані, але ще не
 > підтверджені учасниками й викладачем. Для групи з 7 потрібен явний дозвіл.
-> Перший вузький M1 checkout increment у роботі; решта пунктів залишається TODO.
+> Це backlog, не дозвіл брати весь пакет. Поточний scope — тільки M1.1a/b;
+> їхній код і тести створені, але DB-перевірка заблокована.
 
 Це окрема спільна checkbox-дошка; графік і ширший опис проєкту — у
 [`team-work-plan.md`](team-work-plan.md). Пункт позначається виконаним
-лише після реального diff/PR, потрібних тестів і review. Не ставити
-checkbox через сам факт, що код згенеровано або локально написано.
+лише за критерієм свого рядка. Галочка в рядку артефакту означає, що
+код/тест створено й закомічено; це не означає, що задачу прийнято. Рядки
+приймання залишаються відкритими до потрібних тестів і review. Skipped test
+не вважається PASS.
 
 ## Спільні стартові пункти
 
@@ -18,26 +21,32 @@ checkbox через сам факт, що код згенеровано або �
 - [ ] Baseline запускається з чистого checkout; фактичні команди
       migrate/seed/smoke зафіксовані після live-перевірки.
 
-## M1 — [@ezpectus](https://github.com/ezpectus) — IN PROGRESS (checkout only)
+## M1 — [@ezpectus](https://github.com/ezpectus) — M1.1 IMPLEMENTED-UNVERIFIED
 
 Запропонований власник: Степаненко Денис (ІМ-051), тимлід.
 
-Поточний contract: [`m1-checkout.md`](m1-checkout.md). Success і rollback
-integration tests написані, але skipped без `_test` PostgreSQL. Checkbox-и
-не закриті до фактичних DB-тестів і review.
+`M1.1a` і `M1.1b` реалізовані в `1774a88` / `d696bbf`, але мають статус
+`IMPLEMENTED-UNVERIFIED`: обидва PostgreSQL integration tests skipped без
+ізольованої `_test` БД, commits ще не пройшли review. Next action:
+review обох commits і запуск `npm run db:test:migrate` та
+`npm run test:integration` на `_test` БД. Contract: [`m1-checkout.md`](m1-checkout.md).
+Нижче окремо позначені вже створені artifacts та ще не пройдені acceptance gates.
 
-- [ ] Підтвердити M1 та погодити checkout/stock contract з командою.
-- [ ] Зробити multi-item checkout з order, items і stock decrement
-      в одній транзакції.
-- [ ] Додати failure-тест: нестача stock відкочує order, items, payment
-      і залишки без часткових змін.
-- [ ] Зробити courier assignment тільки для вільного замовлення;
+- [ ] M1.0 — погодити повний M1 пакет з командою; це не блокує окремі M1.1a/b.
+- [x] M1.1a artifact — multi-item checkout transaction і success test
+      закомічені (`1774a88`); DB acceptance ще не пройдена.
+- [x] M1.1b artifact — insufficient-stock rollback test закомічений
+      (`d696bbf`); integration test ще не запускався.
+- [ ] M1.1c acceptance — PostgreSQL `_test` integration run; `BLOCKED`,
+      обидва integration tests раніше були skipped.
+- [ ] M1.1d acceptance — peer review commits `1774a88` і `d696bbf`.
+- [ ] M1.2 — courier assignment тільки для вільного замовлення;
       race-тест доводить одного переможця.
-- [ ] Додати customer soft-delete, не втрачаючи історію замовлень.
-- [ ] Реалізувати SELECT меню ресторану з категоріями.
-- [ ] Реалізувати paginated SELECT історії замовлень клієнта.
-- [ ] Реалізувати Q1: місячний дохід ресторанів із перевіркою результату.
-- [ ] Подати PR зі success/failure/race tests; пройти review і записати hash.
+- [ ] M1.3 — customer soft-delete, не втрачаючи історію замовлень.
+- [ ] M1.4 — SELECT меню ресторану з категоріями.
+- [ ] M1.5 — paginated SELECT історії замовлень клієнта.
+- [ ] M1.6 — Q1: місячний дохід ресторанів із перевіркою результату.
+- [ ] M1.7 — PR для майбутніх M1 задач; пройти review і записати hash.
 
 ## M2 — [@2YGitLeader](https://github.com/2YGitLeader) — TODO
 
