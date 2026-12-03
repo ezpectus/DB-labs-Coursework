@@ -2,7 +2,7 @@
 
 > **DRAFT, 03.12.2026.** Власники M1-M7 запропоновані, але ще не
 > підтверджені учасниками й викладачем. Для групи з 7 потрібен явний дозвіл.
-> Поки backend не скаффолжений, усі пункти залишаються TODO.
+> Перший вузький M1 checkout increment у роботі; решта пунктів залишається TODO.
 
 Це окрема спільна checkbox-дошка; графік і ширший опис проєкту — у
 [`team-work-plan.md`](team-work-plan.md). Пункт позначається виконаним
@@ -18,9 +18,13 @@ checkbox через сам факт, що код згенеровано або �
 - [ ] Baseline запускається з чистого checkout; фактичні команди
       migrate/seed/smoke зафіксовані після live-перевірки.
 
-## M1 — [@ezpectus](https://github.com/ezpectus) — TODO
+## M1 — [@ezpectus](https://github.com/ezpectus) — IN PROGRESS (checkout only)
 
 Запропонований власник: Степаненко Денис (ІМ-051), тимлід.
+
+Поточний contract: [`m1-checkout.md`](m1-checkout.md). Success integration
+test написаний, але skipped без `_test` PostgreSQL; rollback test — наступний
+increment. Checkbox-и не закриті до фактичних DB-тестів і review.
 
 - [ ] Підтвердити M1 та погодити checkout/stock contract з командою.
 - [ ] Зробити multi-item checkout з order, items і stock decrement
