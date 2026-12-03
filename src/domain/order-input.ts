@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: src/domain/order-input.ts
 import { AppError } from "./app-error";
 
 export type PaymentMethod = "card" | "cash";

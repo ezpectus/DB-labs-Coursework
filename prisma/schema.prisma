@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: prisma/schema.prisma
 generator client {
   provider = "prisma-client-js"
 }

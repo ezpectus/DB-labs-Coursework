@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: src/services/checkout-service.ts
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../domain/app-error";
 import {

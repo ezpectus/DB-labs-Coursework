@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: test/integration/checkout-success.test.ts
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { checkoutOrder } from "../../src/services/checkout-service";

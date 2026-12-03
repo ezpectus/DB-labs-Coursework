@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: src/repositories/checkout-repository.ts
 import { Prisma } from "@prisma/client";
 
 type Transaction = Prisma.TransactionClient;

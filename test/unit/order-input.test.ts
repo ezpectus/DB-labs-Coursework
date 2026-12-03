@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: test/unit/order-input.test.ts
 import { describe, expect, it } from "vitest";
 import { parseCheckoutInput } from "../../src/domain/order-input";
 

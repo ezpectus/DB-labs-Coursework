@@ -1,3 +1,5 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: scripts/migrate-test-db.ts
 import { spawnSync } from "node:child_process";
 
 const testUrl = process.env.TEST_DATABASE_URL;

@@ -1,3 +1,5 @@
+-- Owner: Denys Stepanenko (@ezpectus)
+-- Files: prisma/migrations/20261203210000_m1_checkout/migration.sql
 CREATE TABLE "customers" (
     "id" SERIAL NOT NULL,
     "full_name" VARCHAR(120) NOT NULL,
