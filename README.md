@@ -1,26 +1,65 @@
 # Miska — курсова робота з дисципліни «Бази даних»
 
-## Поточний стан live-репозиторію
+Backend-система доставки їжі: ресторани, меню, замовлення, платежі,
+доставка та аналітичні SQL-запити. Backend-only — REST API, без
+customer-facing frontend. Ціна страви в позиції замовлення зберігається
+як snapshot на момент покупки.
 
-Зараз реалізований тільки M1.1 checkout data/service slice: multi-item
-checkout, транзакційне списання stock і success/rollback test cases. Коміти:
-`1774a88` та `d696bbf`. Власник приймає результат за замовчуванням, якщо
-не просить виправлень. Технічний статус — `DB-UNVERIFIED`: unit-тести й
-typecheck проходять, але обидва PostgreSQL integration tests пропущені без
-ізольованої `_test` БД; міграцію наживо не застосовували.
+## Стек і чому
 
-Поки немає HTTP API, Docker Compose, seed, Swagger UI, courier assignment,
-customer soft-delete, menu/history queries чи аналітики. Деталі активного
-зрізу — [`docs/m1-checkout.md`](docs/m1-checkout.md).
+Стек заданий викладачем: **TypeScript + Prisma 6 + PostgreSQL 17 +
+Vitest + Docker Compose**.
 
-## Цільове бачення (ще не реалізовано)
+- **PostgreSQL** — предмет курсу: схема, транзакції, констрейнти, аналітичний SQL
+- **Prisma** — схема БД і міграції як код, типізований доступ, explicit `$transaction`
+- **TypeScript** — типізований backend (service layer із транзакційними сценаріями)
+- **Vitest** — unit-тести логіки та integration-тести проти реальної БД
+- **Docker Compose** — локальне середовище postgres + app
 
-Miska має стати backend-only системою доставки їжі з REST API, ресторанами,
-меню, замовленнями, платежами, доставкою та аналітичними SQL-запитами.
-Ціна страви в позиції замовлення зберігатиметься як snapshot на момент
-покупки. Це цільове бачення, а не опис поточного функціоналу.
+## Поточний стан
 
-## Запропонований склад (ще не затверджений лектором)
+Реалізовано **M1.1 checkout**: multi-item checkout-транзакція зі списанням
+stock, success і rollback тести (`1774a88`, `d696bbf`). Unit-тести й
+typecheck проходять; PostgreSQL integration tests ще не прогнані —
+немає ізольованої `_test` БД.
+
+HTTP API, Compose, seed і Swagger UI ще не додані. Деталі зрізу —
+[`docs/m1-checkout.md`](docs/m1-checkout.md).
+
+## Що буде далі
+
+За методичкою на кожного учасника: 1 create + 1 update + 1 delete +
+2 select + 1 analytic query. Розподіл по пакетах M1-M7, стан виконання
+й відкриті пункти — на дошці [`docs/task-board.md`](docs/task-board.md).
+
+Цільовий демо-шлях: Swagger UI для інтерактивних REST-викликів,
+Postman для повторюваних і конкурентних запитів, pgAdmin для перевірки
+стану БД та аналітичного SQL.
+
+## Як тестуємо
+
+```bash
+npm ci
+npm run typecheck      # типи
+npm run test:unit      # unit-тести без БД
+npm run build          # компіляція
+```
+
+Для integration-тестів потрібна ізольована PostgreSQL база з іменем,
+що закінчується на `_test`:
+
+```bash
+# задати DATABASE_URL (Prisma вимагає змінну вже для validate)
+# задати TEST_DATABASE_URL=.../fooddelivery_test
+npm run db:test:migrate
+npm run test:integration
+```
+
+Integration tests для всіх DB-операцій, результатів аналітики, помилок
+і rollback — вимога методички. Тести, що не запускались, не вважаються
+пройденими.
+
+## Склад команди
 
 | Учасник | GitHub-профіль |
 |---------|----------------|
@@ -32,26 +71,13 @@ Miska має стати backend-only системою доставки їжі з
 | Oleksandr-C-S | [@Oleksandr-C-S](https://github.com/Oleksandr-C-S) |
 | sanyalovemoney | [@sanyalovemoney](https://github.com/sanyalovemoney) |
 
-## Стек
-
-- **Node.js + TypeScript**, **Prisma 6**, **PostgreSQL 17**, **Vitest** —
-  присутні в поточному checkout slice.
-- **Docker Compose** — цільове локальне середовище, ще не додане.
-
-## Цільовий план демонстрації (ще не готовий)
-
-- **Swagger UI / OpenAPI** — планований інтерактивний клієнт після появи
-  HTTP API; у live-репозиторії його ще немає.
-- **Postman** — повторювані та конкурентні запити для демонстрації race.
-- **pgAdmin** — перевірити PostgreSQL і виконати аналітичний SQL після
-  реалізації відповідних сценаріїв.
-
 ## Документація
 
-| Файл | Що це |
-|------|-------|
+| Файл | Що читати |
+|------|-----------|
 | [`docs/requirements.md`](docs/requirements.md) | Офіційні вимоги курсу (методичка) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Як працює команда: гілки, комміти, PR, міграції |
 | [`docs/canons.md`](docs/canons.md) | Правила проєкту для схеми БД та SQL |
-| [`docs/team-work-plan.md`](docs/team-work-plan.md) | Чернетка M1-M7, запропоновані пакети та цільовий графік |
-| [`docs/task-board.md`](docs/task-board.md) | Спільна чернеткова дошка задач M1-M7 з чекбоксами |
+| [`docs/task-board.md`](docs/task-board.md) | Дошка задач M1-M7 з чекбоксами й станом |
+| [`docs/team-work-plan.md`](docs/team-work-plan.md) | Пакети, власники та графік |
+| [`docs/m1-checkout.md`](docs/m1-checkout.md) | Контракт checkout-транзакції |
