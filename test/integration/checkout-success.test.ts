@@ -97,4 +97,37 @@ integrationDescribe("multi-item checkout", () => {
       db!.dish.findUniqueOrThrow({ where: { id: secondDishId } }),
     ).resolves.toMatchObject({ stockCount: 2 });
   });
+
+  it("rolls back order, items, payment, and earlier stock changes on insufficient stock", async () => {
+    await db!.dish.update({
+      where: { id: secondDishId },
+      data: { stockCount: 0 },
+    });
+
+    await expect(
+      checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "12 Main Street",
+          paymentMethod: "card",
+          items: [
+            { dishId: firstDishId, quantity: 2 },
+            { dishId: secondDishId, quantity: 1 },
+          ],
+        },
+        db!,
+      ),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
+
+    expect(await db!.order.count()).toBe(0);
+    expect(await db!.orderItem.count()).toBe(0);
+    expect(await db!.payment.count()).toBe(0);
+    await expect(
+      db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
+    ).resolves.toMatchObject({ stockCount: 6 });
+    await expect(
+      db!.dish.findUniqueOrThrow({ where: { id: secondDishId } }),
+    ).resolves.toMatchObject({ stockCount: 0 });
+  });
 });

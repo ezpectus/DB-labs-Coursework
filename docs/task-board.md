@@ -22,9 +22,9 @@ checkbox через сам факт, що код згенеровано або �
 
 Запропонований власник: Степаненко Денис (ІМ-051), тимлід.
 
-Поточний contract: [`m1-checkout.md`](m1-checkout.md). Success integration
-test написаний, але skipped без `_test` PostgreSQL; rollback test — наступний
-increment. Checkbox-и не закриті до фактичних DB-тестів і review.
+Поточний contract: [`m1-checkout.md`](m1-checkout.md). Success і rollback
+integration tests написані, але skipped без `_test` PostgreSQL. Checkbox-и
+не закриті до фактичних DB-тестів і review.
 
 - [ ] Підтвердити M1 та погодити checkout/stock contract з командою.
 - [ ] Зробити multi-item checkout з order, items і stock decrement

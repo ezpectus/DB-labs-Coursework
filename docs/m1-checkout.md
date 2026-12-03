@@ -1,6 +1,6 @@
 # M1 — Multi-item checkout
 
-Only the M1 checkout transaction is in this increment. The insufficient-stock rollback test is the next increment. Courier assignment, customer soft-delete, menu/history queries, Q1 analytics, HTTP routing, seed data, and other packages are out of scope.
+Only the M1 checkout transaction and its stock rollback evidence are in scope. Courier assignment, customer soft-delete, menu/history queries, Q1 analytics, HTTP routing, seed data, and other packages remain out of scope.
 
 ## Contract
 
@@ -24,4 +24,4 @@ npm run db:test:migrate
 npm run test:integration
 ```
 
-The success integration test checks the order total, price snapshots, card payment, and every stock decrement. It is currently skipped because `TEST_DATABASE_URL` is unset. The rollback failure test is the next commit. No migration has been applied.
+The success integration test checks the order total, price snapshots, card payment, and every stock decrement. The failure test makes an earlier stock decrement succeed before a later one fails, then asserts no order, items, or payment remain and all stock is unchanged. Both integration tests are currently skipped because `TEST_DATABASE_URL` is unset. No migration has been applied.
