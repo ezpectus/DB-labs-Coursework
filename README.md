@@ -55,6 +55,12 @@ npm run db:test:migrate
 npm run test:integration
 ```
 
+Запуск API локально:
+
+```bash
+npm start            # http://localhost:3000/api, Swagger UI на /docs
+```
+
 Integration tests виконуються послідовно на спільній тестовій БД
 (`fileParallelism: false` у `vitest.config.mts`) — паралельний запуск
 дає перехресне забруднення фікстур.
