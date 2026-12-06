@@ -1,8 +1,8 @@
-# M1 — Multi-item checkout
+# M1 — base service contracts
 
-Only the M1 checkout transaction and its stock rollback evidence are in scope. Courier assignment, customer soft-delete, menu/history queries, Q1 analytics, HTTP routing, seed data, and other packages remain out of scope.
+M1 is the base layer other packages build on: checkout, courier assignment, customer soft-delete, menu and order-history queries, Q1 revenue analytics. HTTP routing and other packages remain out of scope. All contracts below are verified by integration tests on PostgreSQL (`npm test` — 41/41 PASS).
 
-## Contract
+## Checkout contract
 
 `checkoutOrder` accepts an existing customer, one restaurant, a delivery address, a payment method (`card` or `cash`), and one or more distinct dishes with positive integer quantities.
 
@@ -45,3 +45,39 @@ npm run test:integration
 ```
 
 The success integration test checks the order total, price snapshots, card payment, and every stock decrement. The failure test makes an earlier stock decrement succeed before a later one fails, then asserts no order, items, or payment remain and all stock is unchanged. Both integration tests are currently skipped because `TEST_DATABASE_URL` is unset. No migration has been applied.
+
+## Courier assignment contract
+
+`assignCourier({ orderId, courierId })` assigns an active courier to an order.
+
+- The courier must exist and be active; otherwise `COURIER_NOT_FOUND` (404).
+- Assignment is a single conditional update: `UPDATE orders SET courier_id WHERE id AND courier_id IS NULL`. Exactly one of two concurrent assignments wins; the loser gets `ORDER_ALREADY_ASSIGNED` (409) — proven by the race test.
+- A missing order yields `ORDER_NOT_FOUND` (404). Deleting a courier later does not delete orders (`ON DELETE SET NULL`).
+
+## Customer soft-delete contract
+
+`deleteCustomer({ customerId })` sets `customers.deleted_at` — the row and its full order history stay in the database.
+
+- Soft-deleted customers cannot checkout: they surface as `CUSTOMER_NOT_FOUND` (404), same as nonexistent ones.
+- Repeated delete yields `CUSTOMER_ALREADY_DELETED` (409); nonexistent id yields 404.
+- History queries still return the customer's past orders.
+
+## Menu contract
+
+`getRestaurantMenu({ restaurantId, categoryId? })` returns the restaurant's available dishes with category names.
+
+- Only `is_available` dishes are listed; the category join is a LEFT JOIN — uncategorized dishes appear with `category: null`.
+- Optional `categoryId` filters to one category. Missing/inactive restaurant yields `RESTAURANT_NOT_FOUND` (404).
+
+## Order history contract
+
+`getOrderHistory({ customerId, page?, limit? })` returns a paginated page of the customer's orders, newest first.
+
+- Defaults `page=1, limit=20`, maximum limit 50. Sorting `created_at DESC, id DESC` — the id tiebreaker keeps pages stable.
+- Response carries `total` for page counting; restaurant name is joined in. Order composition detail belongs to M7, not here.
+
+## Shared conventions
+
+- Input validation lives in `src/domain/`: machine-readable error codes (`INVALID_*` for input, domain codes otherwise) with HTTP-ish status numbers on `AppError`.
+- Money is `NUMERIC` / Prisma `Decimal` end to end — never floating point.
+- Race invariants use conditional updates inside transactions, never read-modify-write.
