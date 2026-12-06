@@ -12,31 +12,23 @@ export async function assignCourier(
 ) {
   const input = parseCourierAssignmentInput(value);
 
-  return db.$transaction(async (tx) => {
-    const courier = await courierRepository.findCourierById(
-      tx,
-      input.courierId,
-    );
-    if (!courier || !courier.isActive) {
-      throw new AppError("COURIER_NOT_FOUND", 404);
-    }
+  const courier = await courierRepository.findCourierById(db, input.courierId);
+  if (!courier || !courier.isActive) {
+    throw new AppError("COURIER_NOT_FOUND", 404);
+  }
 
-    const assigned = await courierRepository.assignCourierIfUnassigned(
-      tx,
-      input.orderId,
-      input.courierId,
-    );
-    if (assigned.count === 1) {
-      return { orderId: input.orderId, courierId: input.courierId, assigned: true };
-    }
+  const assigned = await courierRepository.assignCourierIfUnassigned(
+    db,
+    input.orderId,
+    input.courierId,
+  );
+  if (assigned.count === 1) {
+    return { orderId: input.orderId, courierId: input.courierId, assigned: true };
+  }
 
-    const order = await courierRepository.findOrderAssignment(
-      tx,
-      input.orderId,
-    );
-    if (!order) {
-      throw new AppError("ORDER_NOT_FOUND", 404);
-    }
-    throw new AppError("ORDER_ALREADY_ASSIGNED", 409);
-  });
+  const order = await courierRepository.findOrderAssignment(db, input.orderId);
+  if (!order) {
+    throw new AppError("ORDER_NOT_FOUND", 404);
+  }
+  throw new AppError("ORDER_ALREADY_ASSIGNED", 409);
 }
