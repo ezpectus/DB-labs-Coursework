@@ -1,6 +1,11 @@
 // Owner: Denys Stepanenko (@ezpectus)
 // Files: scripts/migrate-test-db.ts
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+
+if (existsSync(".env")) {
+  process.loadEnvFile();
+}
 
 const testUrl = process.env.TEST_DATABASE_URL;
 if (!testUrl) {
@@ -13,8 +18,8 @@ if (!databaseName.endsWith("_test")) {
 }
 
 const result = spawnSync(
-  process.platform === "win32" ? "npx.cmd" : "npx",
-  ["prisma", "migrate", "deploy"],
+  process.execPath,
+  ["node_modules/prisma/build/index.js", "migrate", "deploy"],
   {
     env: { ...process.env, DATABASE_URL: testUrl },
     stdio: "inherit",

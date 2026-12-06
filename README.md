@@ -46,14 +46,18 @@ npm run build          # компіляція
 ```
 
 Для integration-тестів потрібна ізольована PostgreSQL база з іменем,
-що закінчується на `_test`:
+що закінчується на `_test`. Найшвидше підняти її в Docker:
 
 ```bash
-# задати DATABASE_URL (Prisma вимагає змінну вже для validate)
-# задати TEST_DATABASE_URL=.../fooddelivery_test
+docker run -d --name fooddelivery-test-db   -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=fooddelivery_test   -p 5433:5432 postgres:17
+cp .env.example .env   # TEST_DATABASE_URL уже вказує на цю базу
 npm run db:test:migrate
 npm run test:integration
 ```
+
+Integration tests виконуються послідовно на спільній тестовій БД
+(`fileParallelism: false` у `vitest.config.mts`) — паралельний запуск
+дає перехресне забруднення фікстур.
 
 Integration tests для всіх DB-операцій, результатів аналітики, помилок
 і rollback — вимога методички. Тести, що не запускались, не вважаються
