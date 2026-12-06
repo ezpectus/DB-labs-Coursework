@@ -1,0 +1,119 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FoodDelivery API",
+    "version": "0.1.0",
+    "description": "KPI databases coursework — food delivery backend. Base layer: checkout, courier assignment, customer soft-delete, menu, order history, revenue analytics."
+  },
+  "servers": [{ "url": "http://localhost:3000/api" }],
+  "paths": {
+    "/orders": {
+      "post": {
+        "summary": "Checkout — create a multi-item order in one transaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customerId", "restaurantId", "deliveryAddress", "paymentMethod", "items"],
+                "properties": {
+                  "customerId": { "type": "integer" },
+                  "restaurantId": { "type": "integer" },
+                  "deliveryAddress": { "type": "string" },
+                  "paymentMethod": { "type": "string", "enum": ["cash", "card"] },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["dishId", "quantity"],
+                      "properties": {
+                        "dishId": { "type": "integer" },
+                        "quantity": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Order created with items; card orders carry a pending payment" },
+          "400": { "description": "Invalid input (INVALID_* error code)" },
+          "404": { "description": "CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
+          "409": { "description": "INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+        }
+      }
+    },
+    "/orders/{orderId}/courier": {
+      "post": {
+        "summary": "Assign a courier — race-safe conditional update",
+        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["courierId"],
+                "properties": { "courierId": { "type": "integer" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Courier assigned" },
+          "404": { "description": "ORDER_NOT_FOUND / COURIER_NOT_FOUND" },
+          "409": { "description": "ORDER_ALREADY_ASSIGNED" }
+        }
+      }
+    },
+    "/customers/{customerId}": {
+      "delete": {
+        "summary": "Soft-delete a customer — order history is preserved",
+        "parameters": [{ "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Customer soft-deleted" },
+          "404": { "description": "CUSTOMER_NOT_FOUND" },
+          "409": { "description": "CUSTOMER_ALREADY_DELETED" }
+        }
+      }
+    },
+    "/customers/{customerId}/orders": {
+      "get": {
+        "summary": "Paginated order history, newest first",
+        "parameters": [
+          { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Page of orders with total count" },
+          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/restaurants/{restaurantId}/menu": {
+      "get": {
+        "summary": "Restaurant menu with categories, available dishes only",
+        "parameters": [
+          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Menu dishes with joined category names" },
+          "404": { "description": "RESTAURANT_NOT_FOUND" }
+        }
+      }
+    },
+    "/analytics/monthly-revenue": {
+      "get": {
+        "summary": "Q1 — monthly revenue per restaurant, delivered orders only",
+        "responses": {
+          "200": { "description": "Rows grouped by restaurant and month, newest month first" }
+        }
+      }
+    }
+  }
+}
