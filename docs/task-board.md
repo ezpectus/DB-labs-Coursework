@@ -8,21 +8,21 @@
 
 - [ ] Лектор погодив команду з 7.
 - [ ] Кожен підтвердив свій пакет.
-- [ ] Міграція схеми: `couriers`, `dish_categories`, `restaurants.cuisine`,
-      `orders.updated_at`.
+- [x] Міграція схеми: `couriers`, `dish_categories`, `restaurants.cuisine_type`,
+      `orders.updated_at` (+ `customers.deleted_at`, `dishes.category_id`).
+      Написана, на живій БД ще не застосовувалась.
 - [ ] Подивились прототип і домовились про спільне: контракт checkout,
       правила stock, статуси замовлення і платежів.
 - [ ] Проєкт піднімається з чистого checkout.
 
 ## Хто кого чекає
 
-- **M2, M3, M6** — чекають міграцію схеми: без `couriers`, `dish_categories`
-  і `cuisine` їм ніяк.
-- **M4, M5** — можуть починати вже зараз: `customers`, `orders`, `payments`
-  у схемі є, checkout-контракт готовий ([`m1-checkout.md`](m1-checkout.md)).
-- **M7** — майже все можна, крім concurrency-тесту на `updated_at` (його ще
-  немає в `orders`).
+Після міграції схеми (06.12) всі пакети розблоковані. Лишились організаційні
+залежності:
+
 - **M2 і M6** — мають домовитись між собою про межі menu/dishes.
+- **M4, M7** — використовують checkout-контракт M1
+  ([`m1-checkout.md`](m1-checkout.md)), не дублюють його.
 
 ## M1 — [@ezpectus](https://github.com/ezpectus) — Денис, тимлід
 
@@ -35,10 +35,8 @@ M1.1 зроблено: checkout-транзакція і rollback-тест зак
 - [x] M1.1b — rollback-тест на нестачу stock.
 - [ ] M1.1c — прогнати integration-тести на `_test` БД.
 - [ ] M1.2 — призначення кур'єра тільки на вільне замовлення + race-тест.
-      Чекає міграцію (`couriers`).
 - [ ] M1.3 — soft-delete клієнта без втрати історії замовлень.
-- [ ] M1.4 — SELECT меню ресторану з категоріями. Чекає міграцію
-      (`dish_categories`).
+- [ ] M1.4 — SELECT меню ресторану з категоріями.
 - [x] M1.5 — paginated історія замовлень клієнта.
 - [x] M1.6 — Q1: місячний дохід ресторанів з перевіркою результату.
 - [ ] M1.7 — PR, review, записати hash.
