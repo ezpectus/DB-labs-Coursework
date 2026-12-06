@@ -87,19 +87,23 @@ M1, не дублює checkout-логіку.
 
 ## M5 — [@konkusandrey-gif](https://github.com/konkusandrey-gif) — Andrey Konkus
 
-Може починати: `payments` уже є в схемі. Справжнього платіжного провайдера
-не інтегруємо.
+Пакет здано й змерджено в `feat-dev` (06.12): 11 нових тестів PASS,
+увесь сьюїт 80/80. Дизайн-рішення: payment для cash-замовлень створюється
+при settlement, не при checkout.
 
-- [ ] Підтвердити пакет і погодити payment methods/statuses з M1.
-- [ ] Batch settlement delivered COD-orders в транзакції;
+- [x] Підтвердити пакет і погодити payment methods/statuses з M1.
+- [x] Batch settlement delivered COD-orders в транзакції;
       duplicate/невалідний order відкочує весь batch.
-- [ ] Refund лише з paid у refunded; повторний конкурентний refund
+- [x] Refund лише з paid у refunded; повторний конкурентний refund
       конфліктує.
-- [ ] Delete лише застарілого pending payment.
-- [ ] SELECT payments за method/status.
-- [ ] SELECT orders за періодом із payment status.
-- [ ] Q5: average check за ресторанами й місяцями з тестом.
-- [ ] PR зі success/failure/rollback/race tests; review і hash.
+- [x] Delete лише застарілого pending payment.
+- [x] SELECT payments за method/status.
+- [x] SELECT orders за періодом із payment status.
+- [x] Q5: average check за ресторанами й місяцями з тестом.
+- [x] PR зі success/failure/rollback/race tests; review і hash
+      (`aad22f9`, `5bbce08`, `1ced1d9`; merge `1ced1d9` у `feat-dev`).
+- [ ] M5.x — openapi.json не описує 6 нових payment-роутів (Swagger-демо геп;
+      scope-рішення разом з M7.x).
 
 ## M6 — [@Oleksandr-C-S](https://github.com/Oleksandr-C-S)
 
@@ -133,7 +137,8 @@ M1, не дублює checkout-логіку.
 - [x] Реалізувати SELECT items конкретного order.
 - [x] Реалізувати SELECT попередніх delivered orders для повторення.
 - [x] Реалізувати Q6: retention клієнтів із тестом правильного результату.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [x] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+      (`da1989a`, `599df6f`; race-фікси інтеграції `d7657e8`, `6dc5918`; merge у `feat-dev`).
 - [ ] M7.x — HTTP wiring сервісів у routes/openapi (scope-рішення: власник M7 чи інтеграція M1).
 
 
