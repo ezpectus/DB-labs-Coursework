@@ -46,6 +46,42 @@ Quattro+Tiramisu (310) = 710, сходиться. Integration-тест
 в статусах created/cancelled з великими сумами й доводить, що вони у
 виручку не потрапляють.
 
+## Q5 — середній чек по ресторанах і місяцях
+
+**Бізнес-питання:** який середній чек у кожного ресторану в розрізі місяців
+і як він співвідноситься із загальним середнім чеком закладу за весь час?
+Допомагає відстежувати динаміку цінності кошика та виявляти сезонні спади.
+
+**Файл:** `src/repositories/analytics-repository.ts` (`queryAverageCheckPerRestaurant`)
+
+```sql
+WITH monthly_stats AS (
+  SELECT
+    r.id AS restaurant_id,
+    r.name AS restaurant_name,
+    DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC') AS month,
+    COUNT(o.id)::int AS order_count,
+    SUM(o.total_amount) AS total_revenue,
+    ROUND(AVG(o.total_amount)::numeric, 2) AS avg_check
+  FROM orders o
+  JOIN restaurants r ON r.id = o.restaurant_id
+  WHERE o.status = 'delivered'
+  GROUP BY r.id, r.name, DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC')
+)
+SELECT
+  restaurant_id,
+  restaurant_name,
+  month,
+  order_count,
+  avg_check,
+  ROUND(
+    (SUM(total_revenue) OVER (PARTITION BY restaurant_id)
+      / SUM(order_count) OVER (PARTITION BY restaurant_id))::numeric,
+    2
+  ) AS restaurant_overall_avg
+FROM monthly_stats
+ORDER BY month DESC, avg_check DESC
+
 ## Q6 — retention клієнтів по когортах
 
 **Бізнес-питання:** скільки клієнтів із когорти місяця першого замовлення

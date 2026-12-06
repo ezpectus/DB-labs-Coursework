@@ -6,7 +6,17 @@ import { assignCourier } from "../services/courier-service";
 import { deleteCustomer } from "../services/customer-service";
 import { getRestaurantMenu } from "../services/menu-service";
 import { getOrderHistory } from "../services/order-history-service";
-import { getMonthlyRevenue } from "../services/analytics-service";
+import {
+  getAverageCheckPerRestaurant,
+  getMonthlyRevenue,
+} from "../services/analytics-service";
+import {
+  batchSettleCodOrders,
+  deletePendingPayment,
+  listOrdersWithPaymentStatus,
+  listPayments,
+  refundPayment,
+} from "../services/payment-service";
 
 function intParam(value: string): number {
   return Number(value);
@@ -79,6 +89,84 @@ export function buildRouter(): Router {
   router.get("/analytics/monthly-revenue", async (_req, res, next) => {
     try {
       const rows = await getMonthlyRevenue();
+      res.json(rows);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // M5 — Andrey Konkus (@konkusandrey-gif)
+  router.post("/payments/cod/batch-settle", async (req, res, next) => {
+    try {
+      const payments = await batchSettleCodOrders(req.body);
+      res.status(201).json(payments);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post("/payments/:paymentId/refund", async (req, res, next) => {
+    try {
+      const payment = await refundPayment({
+        paymentId: intParam(req.params.paymentId),
+      });
+      res.json(payment);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete("/payments/:paymentId", async (req, res, next) => {
+    try {
+      const query = req.query as Record<string, string>;
+      const result = await deletePendingPayment({
+        paymentId: intParam(req.params.paymentId),
+        ...(query.olderThanMinutes === undefined
+          ? {}
+          : { olderThanMinutes: Number(query.olderThanMinutes) }),
+      });
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get("/payments", async (req, res, next) => {
+    try {
+      const query = req.query as Record<string, string>;
+      const result = await listPayments({
+        ...(query.method === undefined ? {} : { method: query.method }),
+        ...(query.status === undefined ? {} : { status: query.status }),
+        ...(query.page === undefined ? {} : { page: Number(query.page) }),
+        ...(query.limit === undefined ? {} : { limit: Number(query.limit) }),
+      });
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get("/orders/payment-status", async (req, res, next) => {
+    try {
+      const query = req.query as Record<string, string>;
+      const result = await listOrdersWithPaymentStatus({
+        ...(query.from === undefined ? {} : { from: query.from }),
+        ...(query.to === undefined ? {} : { to: query.to }),
+        ...(query.paymentStatus === undefined
+          ? {}
+          : { paymentStatus: query.paymentStatus }),
+        ...(query.page === undefined ? {} : { page: Number(query.page) }),
+        ...(query.limit === undefined ? {} : { limit: Number(query.limit) }),
+      });
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get("/analytics/average-check", async (_req, res, next) => {
+    try {
+      const rows = await getAverageCheckPerRestaurant();
       res.json(rows);
     } catch (error) {
       next(error);
