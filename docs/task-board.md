@@ -102,8 +102,8 @@ M1, не дублює checkout-логіку.
 - [x] Q5: average check за ресторанами й місяцями з тестом.
 - [x] PR зі success/failure/rollback/race tests; review і hash
       (`aad22f9`, `5bbce08`, `1ced1d9`; merge `1ced1d9` у `feat-dev`).
-- [ ] M5.x — openapi.json не описує 6 нових payment-роутів (Swagger-демо геп;
-      scope-рішення разом з M7.x).
+- [x] M5.x — openapi.json описує 6 payment-роутів (зроблено інтеграцією M1;
+      swagger-cli validate PASS).
 
 ## M6 — [@Oleksandr-C-S](https://github.com/Oleksandr-C-S)
 
