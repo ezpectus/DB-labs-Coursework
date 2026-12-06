@@ -1,7 +1,11 @@
 // Owner: @sanyalovemoney
 // Files: test/unit/order-items-input.test.ts
 import { describe, expect, it } from "vitest";
-import { parseReorderInput } from "../../src/domain/order-items-input";
+import {
+  parseGetOrderItemsInput,
+  parseListDeliveredOrdersInput,
+  parseReorderInput,
+} from "../../src/domain/order-items-input";
 
 describe("parseReorderInput", () => {
   it("accepts minimal reorder input", () => {
@@ -55,5 +59,25 @@ describe("parseReorderInput", () => {
         paymentMethod: "crypto",
       }),
     ).toThrowError("INVALID_PAYMENT_METHOD");
+  });
+});
+
+describe("parseGetOrderItemsInput & parseListDeliveredOrdersInput", () => {
+  it("parses orderId and defaults limit/offset for delivered orders", () => {
+    expect(parseGetOrderItemsInput({ orderId: 7 })).toEqual({ orderId: 7 });
+    expect(parseListDeliveredOrdersInput({ customerId: 3 })).toEqual({
+      customerId: 3,
+      limit: 10,
+      offset: 0,
+    });
+  });
+
+  it("rejects out-of-range limit or negative offset", () => {
+    expect(() =>
+      parseListDeliveredOrdersInput({ customerId: 3, limit: 51 }),
+    ).toThrowError("INVALID_LIMIT");
+    expect(() =>
+      parseListDeliveredOrdersInput({ customerId: 3, offset: -1 }),
+    ).toThrowError("INVALID_OFFSET");
   });
 });

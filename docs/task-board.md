@@ -139,8 +139,8 @@ integration tests треба реально прогнати на ізольов
 - [ ] Дозволити delete line item лише з unpaid created order;
       відновити stock і перерахувати total.
 - [ ] Узгодити й протестувати правило для видалення останнього line item.
-- [ ] Реалізувати SELECT items конкретного order.
-- [ ] Реалізувати SELECT попередніх delivered orders для повторення.
+- [x] Реалізувати SELECT items конкретного order.
+- [x] Реалізувати SELECT попередніх delivered orders для повторення.
 - [ ] Реалізувати Q6: retention клієнтів із тестом правильного результату.
 - [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
 

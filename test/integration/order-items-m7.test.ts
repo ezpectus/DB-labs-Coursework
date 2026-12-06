@@ -2,7 +2,12 @@
 // Files: test/integration/order-items-m7.test.ts
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { reorderDeliveredOrder } from "../../src/services/order-items-service";
+import { checkoutOrder } from "../../src/services/checkout-service";
+import {
+  getOrderItems,
+  listDeliveredOrdersForReorder,
+  reorderDeliveredOrder,
+} from "../../src/services/order-items-service";
 
 const testUrl = process.env.TEST_DATABASE_URL;
 
@@ -164,6 +169,103 @@ integrationDescribe("M7 order items & reorder", () => {
       await expect(
         db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
       ).resolves.toMatchObject({ stockCount: 5 });
+    });
+  });
+
+  describe("SELECT queries", () => {
+    it("returns items of a specific order with dish details and line totals", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [
+            { dishId: firstDishId, quantity: 2 },
+            { dishId: secondDishId, quantity: 1 },
+          ],
+        },
+        db!,
+      );
+
+      const result = await getOrderItems({ orderId: order.id }, db!);
+      expect(result.orderId).toBe(order.id);
+      expect(result.totalAmount.toString()).toBe("13.5");
+      expect(result.items).toHaveLength(2);
+      expect(result.items[0]).toMatchObject({
+        dishId: firstDishId,
+        dishName: "Borscht",
+        quantity: 2,
+      });
+      expect(result.items[0].lineTotal.toString()).toBe("10");
+
+      await expect(
+        getOrderItems({ orderId: 999999 }, db!),
+      ).rejects.toMatchObject({ code: "ORDER_NOT_FOUND" });
+    });
+
+    it("lists only delivered orders for reorder sorted newest first with pagination", async () => {
+      const olderDelivered = await db!.order.create({
+        data: {
+          customerId,
+          restaurantId,
+          status: "delivered",
+          paymentMethod: "cash",
+          totalAmount: "5.00",
+          deliveryAddress: "10 Khreshchatyk St",
+          createdAt: new Date("2026-10-01T10:00:00Z"),
+          items: {
+            create: [{ dishId: firstDishId, quantity: 1, unitPrice: "5.00" }],
+          },
+        },
+      });
+      await db!.order.create({
+        data: {
+          customerId,
+          restaurantId,
+          status: "created",
+          paymentMethod: "cash",
+          totalAmount: "3.50",
+          deliveryAddress: "10 Khreshchatyk St",
+          createdAt: new Date("2026-11-01T10:00:00Z"),
+          items: {
+            create: [{ dishId: secondDishId, quantity: 1, unitPrice: "3.50" }],
+          },
+        },
+      });
+      const newerDelivered = await db!.order.create({
+        data: {
+          customerId,
+          restaurantId,
+          status: "delivered",
+          paymentMethod: "card",
+          totalAmount: "8.50",
+          deliveryAddress: "12 Khreshchatyk St",
+          createdAt: new Date("2026-11-15T10:00:00Z"),
+          items: {
+            create: [
+              { dishId: firstDishId, quantity: 1, unitPrice: "5.00" },
+              { dishId: secondDishId, quantity: 1, unitPrice: "3.50" },
+            ],
+          },
+        },
+      });
+
+      const allDelivered = await listDeliveredOrdersForReorder(
+        { customerId },
+        db!,
+      );
+      expect(allDelivered.map((o) => o.id)).toEqual([
+        newerDelivered.id,
+        olderDelivered.id,
+      ]);
+
+      const page2 = await listDeliveredOrdersForReorder(
+        { customerId, limit: 1, offset: 1 },
+        db!,
+      );
+      expect(page2).toHaveLength(1);
+      expect(page2[0].id).toBe(olderDelivered.id);
     });
   });
 });

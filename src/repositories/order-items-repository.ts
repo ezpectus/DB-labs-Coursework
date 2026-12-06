@@ -24,3 +24,78 @@ export function findOrderForReorder(db: DbClient, orderId: number) {
     },
   });
 }
+
+export function findOrderWithItemDetails(db: DbClient, orderId: number) {
+  return db.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      status: true,
+      totalAmount: true,
+      items: {
+        orderBy: { dishId: "asc" },
+        select: {
+          dishId: true,
+          quantity: true,
+          unitPrice: true,
+          dish: {
+            select: {
+              name: true,
+              price: true,
+              isAvailable: true,
+              stockCount: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export function findDeliveredOrdersForReorder(
+  db: DbClient,
+  customerId: number,
+  limit: number,
+  offset: number,
+) {
+  return db.order.findMany({
+    where: {
+      customerId,
+      status: "delivered",
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    skip: offset,
+    select: {
+      id: true,
+      restaurantId: true,
+      totalAmount: true,
+      deliveryAddress: true,
+      paymentMethod: true,
+      createdAt: true,
+      restaurant: {
+        select: {
+          id: true,
+          name: true,
+          isActive: true,
+        },
+      },
+      items: {
+        orderBy: { dishId: "asc" },
+        select: {
+          dishId: true,
+          quantity: true,
+          unitPrice: true,
+          dish: {
+            select: {
+              name: true,
+              price: true,
+              isAvailable: true,
+              stockCount: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}

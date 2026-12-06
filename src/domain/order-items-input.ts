@@ -10,6 +10,16 @@ export interface ReorderInput {
   paymentMethod?: PaymentMethod;
 }
 
+export interface GetOrderItemsInput {
+  orderId: number;
+}
+
+export interface ListDeliveredOrdersInput {
+  customerId: number;
+  limit: number;
+  offset: number;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -53,4 +63,39 @@ export function parseReorderInput(value: unknown): ReorderInput {
     deliveryAddress,
     paymentMethod,
   };
+}
+
+export function parseGetOrderItemsInput(value: unknown): GetOrderItemsInput {
+  if (!isRecord(value)) throw new AppError("INVALID_INPUT", 400);
+  return {
+    orderId: positiveInteger(value.orderId, "INVALID_ORDER_ID"),
+  };
+}
+
+export function parseListDeliveredOrdersInput(
+  value: unknown,
+): ListDeliveredOrdersInput {
+  if (!isRecord(value)) throw new AppError("INVALID_INPUT", 400);
+
+  const customerId = positiveInteger(value.customerId, "INVALID_CUSTOMER_ID");
+
+  let limit = 10;
+  if (value.limit !== undefined) {
+    limit = positiveInteger(value.limit, "INVALID_LIMIT");
+    if (limit > 50) throw new AppError("INVALID_LIMIT", 400);
+  }
+
+  let offset = 0;
+  if (value.offset !== undefined) {
+    if (
+      typeof value.offset !== "number" ||
+      !Number.isInteger(value.offset) ||
+      value.offset < 0
+    ) {
+      throw new AppError("INVALID_OFFSET", 400);
+    }
+    offset = value.offset;
+  }
+
+  return { customerId, limit, offset };
 }
