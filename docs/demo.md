@@ -12,8 +12,8 @@ npm start                   # API на http://localhost:3000/api
 ```
 
 Перевірка: `http://localhost:3000/docs` — Swagger UI, звідти всі запити
-кнопкою Try it out. Тести: `npm test` (41/41: unit + integration на
-`fooddelivery_test`).
+кнопкою Try it out. Тести: `npm test` (unit + integration на `fooddelivery_test`,
+усі зелені).
 
 ## pgAdmin
 

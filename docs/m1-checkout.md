@@ -1,6 +1,6 @@
 # M1 — base service contracts
 
-M1 is the base layer other packages build on: checkout, courier assignment, customer soft-delete, menu and order-history queries, Q1 revenue analytics. HTTP routing and other packages remain out of scope. All contracts below are verified by integration tests on PostgreSQL (`npm test` — 41/41 PASS).
+M1 is the base layer other packages build on: checkout, courier assignment, customer soft-delete, menu and order-history queries, Q1 revenue analytics. HTTP routing now exists on top of these contracts (`src/http/routes.ts`); M5 payments are integrated, M7 order-items services are implemented with HTTP wiring in progress. All contracts below are verified by integration tests on PostgreSQL (`npm test` — unit + integration, all green).
 
 ## Checkout contract
 
@@ -17,7 +17,8 @@ M1 is the base layer other packages build on: checkout, courier assignment, cust
 Each hand-written source/test/schema file has an `Owner` and `Files` header.
 The directories reflect only the required responsibilities: input/error
 handling, Prisma access, transaction orchestration, tests, and migrations.
-There is no HTTP or general application layer.
+The HTTP layer (`src/http/`) is a thin routing shell over the services —
+it carries no business logic.
 
 - Domain: `src/domain/app-error.ts`, `src/domain/order-input.ts`
 - Data/service: `src/repositories/db.ts`,
@@ -44,7 +45,7 @@ npm run db:test:migrate
 npm run test:integration
 ```
 
-The success integration test checks the order total, price snapshots, card payment, and every stock decrement. The failure test makes an earlier stock decrement succeed before a later one fails, then asserts no order, items, or payment remain and all stock is unchanged. Both integration tests are currently skipped because `TEST_DATABASE_URL` is unset. No migration has been applied.
+The success integration test checks the order total, price snapshots, card payment, and every stock decrement. The failure test makes an earlier stock decrement succeed before a later one fails, then asserts no order, items, or payment remain and all stock is unchanged. Both integration tests run against `fooddelivery_test` in Docker and pass; migrations are applied by `npm run db:test:migrate`.
 
 ## Courier assignment contract
 

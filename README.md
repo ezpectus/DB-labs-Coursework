@@ -18,12 +18,20 @@ Vitest + Docker Compose**.
 
 ## Поточний стан
 
-Реалізовано **M1.1 checkout**: multi-item checkout-транзакція зі списанням
-stock, success і rollback тести (`1774a88`, `d696bbf`). Unit-тести й
-typecheck проходять; PostgreSQL integration tests ще не прогнані —
-немає ізольованої `_test` БД.
+У спільній інтеграційній гілці `feat-dev` змерджено три пакети з семи:
 
-HTTP API, Compose, seed і Swagger UI ще не додані. Деталі зрізу —
+- **M1** — checkout-транзакція зі списанням stock і повним rollback,
+  race-safe призначення кур'єра, soft-delete клієнта, меню, пагінована
+  історія замовлень, аналітика доходу Q1.
+- **M5** — життєвий цикл платежів: batch settlement готівкових
+  COD-замовлень, refund, видалення застарілих pending, запити оплат,
+  аналітика середнього чека Q5.
+- **M7** — повторне замовлення, update/delete позицій з optimistic
+  locking, retention-аналітика Q6 (сервісний шар, HTTP-проводка в роботі).
+
+HTTP API працює: REST endpoints + Swagger UI на `/docs` поверх сервісного
+шару. Unit + integration тести зелені на ізольованій `fooddelivery_test`
+БД (файли тестів запускаються послідовно). Контракти базового шару —
 [`docs/m1-checkout.md`](docs/m1-checkout.md).
 
 ## Що буде далі
@@ -60,7 +68,7 @@ docker:
 cp .env.example .env   # обидва URL уже вказують на контейнер
 npm ci
 npm run db:test:migrate
-npm test               # 55/55: unit + integration на fooddelivery_test
+npm test               # unit + integration на fooddelivery_test, усі зелені
 npm start              # API з хоста, якщо потрібен hot-reload
 ```
 
