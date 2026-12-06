@@ -1,157 +1,150 @@
 # Miska — спільна дошка задач
 
-> **DRAFT, 03.12.2026.** Власники M1-M7 запропоновані, але ще не
-> підтверджені учасниками й викладачем. Для групи з 7 потрібен явний дозвіл.
-> Це backlog, не дозвіл брати весь пакет. Поточний scope — тільки M1.1a/b;
-> їхній код і тести створені, але DB-перевірка заблокована.
+> Чернетка, 03.12.2026. Власники пакетів ще не підтверджені — ні учасниками,
+> ні лектором (на 7 людей треба його дозвіл). Галочка = зроблено. Графік і
+> ширший опис — у [`team-work-plan.md`](team-work-plan.md).
 
-Це окрема спільна checkbox-дошка; графік і ширший опис проєкту — у
-[`team-work-plan.md`](team-work-plan.md). Галочка = пункт виконано;
-виконане відмічається в тому ж коміті, що й сама робота. Рядки
-DB-перевірки лишаються відкритими, доки тести реально не прогнані на
-`_test` БД — skipped test не вважається PASS. Інші учасницькі пакети
-проходять review за своїм процесом.
+## Спільне перед стартом
 
-## Спільні стартові пункти
+- [ ] Лектор погодив команду з 7.
+- [ ] Кожен підтвердив свій пакет.
+- [ ] Міграція схеми: `couriers`, `dish_categories`, `restaurants.cuisine`,
+      `orders.updated_at`.
+- [ ] Подивились прототип і домовились про спільне: контракт checkout,
+      правила stock, статуси замовлення і платежів.
+- [ ] Проєкт піднімається з чистого checkout.
 
-- [ ] Лектор письмово погодив команду з 7 учасників.
-- [ ] Кожен учасник підтвердив свій пакет і доступний час.
-- [ ] Schema-owner додав міграціями колонки/таблиці, яких бракує пакетам
-      (`restaurants.cuisine`, `dish_categories`, `orders.updated_at`,
-      `couriers`) — до старту M2/M3/M6/M7, не всередині implementation PR.
-- [ ] Перевірено прототип та узгоджено спільні schema/checkout/payment/
-      order-status/stock контракти до паралельних змін.
-- [ ] Baseline запускається з чистого checkout; фактичні команди
-      migrate/seed/smoke зафіксовані після live-перевірки.
+## Хто кого чекає
 
-## M1 — [@ezpectus](https://github.com/ezpectus) — M1.1a/b DONE; DB verification pending
+- **M2, M3, M6** — чекають міграцію схеми: без `couriers`, `dish_categories`
+  і `cuisine` їм ніяк.
+- **M4, M5** — можуть починати вже зараз: `customers`, `orders`, `payments`
+  у схемі є, checkout-контракт готовий ([`m1-checkout.md`](m1-checkout.md)).
+- **M7** — майже все можна, крім concurrency-тесту на `updated_at` (його ще
+  немає в `orders`).
+- **M2 і M6** — мають домовитись між собою про межі menu/dishes.
 
-Запропонований власник: Степаненко Денис (ІМ-051), тимлід.
+## M1 — [@ezpectus](https://github.com/ezpectus) — Денис, тимлід
 
-`M1.1a` і `M1.1b` реалізовані й закомічені (`1774a88` / `d696bbf`),
-Денис прийняв результат. Відкритий лише технічний gate: обидва PostgreSQL
-integration tests треба реально прогнати на ізольованій `_test` БД
-(`npm run db:test:migrate` + `npm run test:integration`) — на робочій
-машині поки немає PostgreSQL/Docker. Contract: [`m1-checkout.md`](m1-checkout.md).
+M1.1 зроблено: checkout-транзакція і rollback-тест закомічені
+(`1774a88`, `d696bbf`). Інтеграційні тести ще не проганялись — на робочій
+машині немає PostgreSQL.
 
-- [ ] M1.0 — погодити повний M1 пакет з командою; це не блокує окремі M1.1a/b.
-- [x] M1.1a — multi-item checkout transaction + success test (`1774a88`).
-- [x] M1.1b — insufficient-stock rollback proof test (`d696bbf`).
-- [ ] M1.1c — DB integration verification: прогнати обидва integration
-      tests на ізольованій `_test` БД; заблоковано середовищем.
-- [ ] M1.2 — courier assignment тільки для вільного замовлення;
-      race-тест доводить одного переможця.
-- [ ] M1.3 — customer soft-delete, не втрачаючи історію замовлень.
-- [ ] M1.4 — SELECT меню ресторану з категоріями.
-- [ ] M1.5 — paginated SELECT історії замовлень клієнта.
-- [ ] M1.6 — Q1: місячний дохід ресторанів із перевіркою результату.
-- [ ] M1.7 — PR для майбутніх M1 задач; пройти review і записати hash.
+- [ ] M1.0 — погодити повний пакет з командою.
+- [x] M1.1a — checkout-транзакція + success test.
+- [x] M1.1b — rollback-тест на нестачу stock.
+- [ ] M1.1c — прогнати integration-тести на `_test` БД.
+- [ ] M1.2 — призначення кур'єра тільки на вільне замовлення + race-тест.
+      Чекає міграцію (`couriers`).
+- [ ] M1.3 — soft-delete клієнта без втрати історії замовлень.
+- [ ] M1.4 — SELECT меню ресторану з категоріями. Чекає міграцію
+      (`dish_categories`).
+- [ ] M1.5 — paginated історія замовлень клієнта.
+- [ ] M1.6 — Q1: місячний дохід ресторанів з перевіркою результату.
+- [ ] M1.7 — PR, review, записати hash.
 
-## M2 — [@2YGitLeader](https://github.com/2YGitLeader) — TODO
+## M2 — [@2YGitLeader](https://github.com/2YGitLeader) — kqbhopperR1
 
-Запропонований власник: `kqbhopperR1`.
+Чекає міграцію схеми (`cuisine`, `dish_categories`).
 
-- [ ] Підтвердити M2 та погодити межі restaurant/menu/dishes з M6.
+- [ ] Підтвердити пакет і погодити межі restaurant/menu/dishes з M6.
 - [ ] Створити restaurant і стартове menu в транзакції; поганий FK
       відкочує весь batch.
-- [ ] Реалізувати profile update з очікуваним старим значенням;
-      перевірити конкурентний update.
+- [ ] Profile update з очікуваним старим значенням + конкурентний update.
 - [ ] Деактивувати restaurant, не видаляючи його історію.
-- [ ] Реалізувати SELECT активних ресторанів за cuisine.
-- [ ] Реалізувати SELECT меню ресторану за категорією/ціною.
-- [ ] Реалізувати Q2: top-3 страви в категорії з tie-breaker і тестом.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [ ] SELECT активних ресторанів за cuisine.
+- [ ] SELECT меню ресторану за категорією/ціною.
+- [ ] Q2: top-3 страви в категорії з tie-breaker і тестом.
+- [ ] PR зі success/failure/rollback/race tests; review і hash.
 
-## M3 — [@Jutsu78](https://github.com/Jutsu78) — TODO
+## M3 — [@Jutsu78](https://github.com/Jutsu78) — Oleksii
 
-Запропонований власник: Oleksii.
+Чекає міграцію схеми (`couriers`).
 
-- [ ] Підтвердити M3 та погодити order status transitions з M1.
-- [ ] Зробити batch onboarding/dispatch кур'єрів в одній транзакції;
-      перевірити, що невалідний запис відкочує batch.
-- [ ] Реалізувати status transition з перевіркою попереднього стану;
-      додати concurrency-тест.
+- [ ] Підтвердити пакет і погодити order status transitions з M1.
+- [ ] Batch onboarding/dispatch кур'єрів в одній транзакції; невалідний
+      запис відкочує batch.
+- [ ] Status transition з перевіркою попереднього стану + concurrency-тест.
 - [ ] Деактивувати кур'єра без видалення історичних orders.
-- [ ] Реалізувати SELECT замовлень, що чекають кур'єра.
-- [ ] Реалізувати SELECT активних кур'єрів за vehicle.
-- [ ] Реалізувати Q3: аналітику доставок; пояснити, що
-      `updated_at - created_at` — лише proxy часу доставки.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [ ] SELECT замовлень, що чекають кур'єра.
+- [ ] SELECT активних кур'єрів за vehicle.
+- [ ] Q3: аналітика доставок; пояснити, що `updated_at - created_at` —
+      лише proxy часу доставки.
+- [ ] PR зі success/failure/rollback/race tests; review і hash.
 
-## M4 — [@kirgafan](https://github.com/kirgafan) — TODO
+## M4 — [@kirgafan](https://github.com/kirgafan) — Kyrylo
 
-Запропонований власник: Kyrylo.
+Може починати: всі потрібні таблиці вже є. Використовує checkout-контракт
+M1, не дублює checkout-логіку.
 
-- [ ] Підтвердити M4 та використовувати погоджений M1 checkout contract,
-      не дублюючи checkout-логіку.
-- [ ] Зробити customer + first order з кількома items в одній транзакції;
-      duplicate email або нестача stock не залишають часткових записів.
-- [ ] Реалізувати customer contact update з expected old value;
-      перевірити race.
-- [ ] Дозволити видалення лише cancelled unpaid order; повернути stock;
-      paid order має бути захищений.
-- [ ] Реалізувати SELECT активних клієнтів за датою.
-- [ ] Реалізувати paginated SELECT історії клієнта.
-- [ ] Реалізувати Q4: LTV/tiers з `LEFT JOIN`, включно з клієнтами без orders.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [ ] Підтвердити пакет.
+- [ ] Customer + first order з кількома items в одній транзакції;
+      duplicate email або нестача stock не лишають часткових записів.
+- [ ] Customer contact update з expected old value + race-тест.
+- [ ] Видалення лише cancelled unpaid order; stock повертається;
+      paid order захищений.
+- [ ] SELECT активних клієнтів за датою.
+- [ ] Paginated SELECT історії клієнта.
+- [ ] Q4: LTV/tiers з `LEFT JOIN`, включно з клієнтами без orders.
+- [ ] PR зі success/failure/rollback/race tests; review і hash.
 
-## M5 — [@konkusandrey-gif](https://github.com/konkusandrey-gif) — TODO
+## M5 — [@konkusandrey-gif](https://github.com/konkusandrey-gif) — Andrey Konkus
 
-Запропонований власник: Andrey Konkus.
+Може починати: `payments` уже є в схемі. Справжнього платіжного провайдера
+не інтегруємо.
 
-- [ ] Підтвердити M5 та погодити payment methods/statuses з M1.
-- [ ] Зробити batch settlement delivered COD-orders в транзакції;
+- [ ] Підтвердити пакет і погодити payment methods/statuses з M1.
+- [ ] Batch settlement delivered COD-orders в транзакції;
       duplicate/невалідний order відкочує весь batch.
-- [ ] Реалізувати refund лише з paid у refunded;
-      повторний конкурентний refund має конфліктувати.
-- [ ] Дозволити delete лише застарілого pending payment.
-- [ ] Реалізувати SELECT payments за method/status.
-- [ ] Реалізувати SELECT orders за періодом із payment status.
-- [ ] Реалізувати Q5: average check за ресторанами й місяцями з тестом.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
-> Out of scope: не інтегрувати справжнього платіжного провайдера.
+- [ ] Refund лише з paid у refunded; повторний конкурентний refund
+      конфліктує.
+- [ ] Delete лише застарілого pending payment.
+- [ ] SELECT payments за method/status.
+- [ ] SELECT orders за періодом із payment status.
+- [ ] Q5: average check за ресторанами й місяцями з тестом.
+- [ ] PR зі success/failure/rollback/race tests; review і hash.
 
-## M6 — [@Oleksandr-C-S](https://github.com/Oleksandr-C-S) — TODO
+## M6 — [@Oleksandr-C-S](https://github.com/Oleksandr-C-S)
 
-Запропонований власник: `Oleksandr-C-S`.
+Чекає міграцію схеми (`dish_categories` — це його основний create-сценарій).
 
-- [ ] Підтвердити M6 та погодити межі categories/dishes з M2.
+- [ ] Підтвердити пакет і погодити межі categories/dishes з M2.
 - [ ] Створити category і щонайменше дві dishes в транзакції;
       invalid price/FK відкочує всю групу.
-- [ ] Реалізувати price/stock update з expected old value;
-      не переписувати історичний `order_items.unit_price`.
+- [ ] Price/stock update з expected old value; не переписувати історичний
+      `order_items.unit_price`.
 - [ ] Деактивувати dish без hard-delete історичних order items.
-- [ ] Реалізувати SELECT пошуку dishes за назвою.
-- [ ] Реалізувати SELECT меню за категорією з pagination.
-- [ ] Реалізувати Q7: stock-out risk за delivered sales останніх 30 днів
-      проти поточного stock, із перевіркою результату.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [ ] SELECT пошуку dishes за назвою.
+- [ ] SELECT меню за категорією з pagination.
+- [ ] Q7: stock-out risk за delivered sales останніх 30 днів проти поточного
+      stock, із перевіркою результату.
+- [ ] PR зі success/failure/rollback/race tests; review і hash.
 
-## M7 — [@sanyalovemoney](https://github.com/sanyalovemoney) — TODO
+## M7 — [@sanyalovemoney](https://github.com/sanyalovemoney)
 
-Запропонований власник: `sanyalovemoney`.
+Майже все можна вже зараз; concurrency-тест чекає `orders.updated_at`.
+Використовує checkout/stock контракт M1.
 
-- [ ] Підтвердити M7 та використовувати погоджений M1 checkout/stock contract.
-- [ ] Зробити reorder delivered order із актуальними цінами та новою
-      перевіркою stock; нестача stock відкочує всю операцію.
-- [ ] Реалізувати update items лише для `created` order; атомарно
-      перерахувати total/stock і перевірити застарілий update.
-- [ ] Дозволити delete line item лише з unpaid created order;
-      відновити stock і перерахувати total.
-- [ ] Узгодити й протестувати правило для видалення останнього line item.
-- [ ] Реалізувати SELECT items конкретного order.
-- [ ] Реалізувати SELECT попередніх delivered orders для повторення.
-- [ ] Реалізувати Q6: retention клієнтів із тестом правильного результату.
-- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [ ] Підтвердити пакет.
+- [ ] Reorder delivered order з актуальними цінами і новою перевіркою stock;
+      нестача stock відкочує всю операцію.
+- [ ] Update items лише для `created` order; атомарно перерахувати
+      total/stock + перевірити застарілий update.
+- [ ] Delete line item лише з unpaid created order; відновити stock і
+      перерахувати total.
+- [ ] Узгодити і протестувати правило для видалення останнього line item.
+- [ ] SELECT items конкретного order.
+- [ ] SELECT попередніх delivered orders для повторення.
+- [ ] Q6: retention клієнтів із тестом правильного результату.
+- [ ] PR зі success/failure/rollback/race tests; review і hash.
 
 ## Фінальні спільні пункти
 
-- [ ] Пройти окреме review кожного PR і зафіксувати реальні commit hashes.
-- [ ] Прогнати live integration suite, typecheck і coverage після інтеграції.
-- [ ] Перевірити окрему тестову БД, cleanup між тестами та ціль 70%+
-      покриття бізнес-логіки.
-- [ ] Заповнити `CONTRIBUTIONS.md` лише прийнятими внесками.
-- [ ] Звірити теорію з кодом і тестами; кожен учасник пояснює власний diff.
-- [ ] Підготувати звіт українською: скриншоти прогонів тестів, хто які
-      задачі робив, пояснення частин коду (що працює, як і чому).
-- [ ] Провести фінальне API/DB demo та mock defense.
+- [ ] Review кожного PR окремо, записати реальні commit hashes.
+- [ ] Повний прогін integration tests, typecheck і coverage після інтеграції.
+- [ ] Окрема тестова БД, cleanup між тестами, 70%+ покриття бізнес-логіки.
+- [ ] `CONTRIBUTIONS.md` — тільки прийняті внески.
+- [ ] Теорія звірена з кодом; кожен пояснює власний diff.
+- [ ] Звіт українською: скриншоти прогонів тестів, хто які задачі робив,
+      пояснення частин коду.
+- [ ] Фінальне API/DB demo та mock defense.
