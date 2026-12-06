@@ -140,8 +140,8 @@ M1, не дублює checkout-логіку.
 - [x] `docker-compose up -d` піднімає PostgreSQL з dev і test базами.
 - [x] Seed з демо-даними (`npm run db:seed`).
 - [x] HTTP API + Swagger поверх сервісів.
-- [ ] `docs/schema.md` — ER-діаграма, таблиці, рішення дизайну.
-- [ ] `docs/queries.md` — бізнес-питання, SQL, пояснення, приклад виводу.
+- [x] `docs/schema.md` — ER-діаграма, таблиці, рішення дизайну.
+- [x] `docs/queries.md` — бізнес-питання, SQL, пояснення, приклад виводу.
 
 - [ ] Review кожного PR окремо, записати реальні commit hashes.
 - [ ] Повний прогін integration tests, typecheck і coverage після інтеграції.

@@ -49,10 +49,19 @@ npm run build          # компіляція
 що закінчується на `_test`. Найшвидше підняти її в Docker:
 
 ```bash
-docker compose up -d   # PostgreSQL 17 з базами fooddelivery і fooddelivery_test
-cp .env.example .env   # обидва URL уже вказують на цей контейнер
+docker compose up -d   # PostgreSQL 17 + API: усе піднімається однією командою
+```
+
+API одразу на `http://localhost:3000/api` (Swagger UI — `/docs`), міграції
+накатуються автоматично при старті контейнера. Для локальної розробки поза
+docker:
+
+```bash
+cp .env.example .env   # обидва URL уже вказують на контейнер
+npm ci
 npm run db:test:migrate
-npm run test:integration
+npm test               # 55/55: unit + integration на fooddelivery_test
+npm start              # API з хоста, якщо потрібен hot-reload
 ```
 
 Запуск API локально:
