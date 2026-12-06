@@ -49,8 +49,8 @@ npm run build          # компіляція
 що закінчується на `_test`. Найшвидше підняти її в Docker:
 
 ```bash
-docker run -d --name fooddelivery-test-db   -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=fooddelivery_test   -p 5433:5432 postgres:17
-cp .env.example .env   # TEST_DATABASE_URL уже вказує на цю базу
+docker compose up -d   # PostgreSQL 17 з базами fooddelivery і fooddelivery_test
+cp .env.example .env   # обидва URL уже вказують на цей контейнер
 npm run db:test:migrate
 npm run test:integration
 ```
