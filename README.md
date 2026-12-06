@@ -108,5 +108,6 @@ Integration tests для всіх DB-операцій, результатів а
 | [`docs/task-board.md`](docs/task-board.md) | Дошка задач M1-M7 з чекбоксами й станом |
 | [`docs/team-work-plan.md`](docs/team-work-plan.md) | Пакети, власники та графік |
 | [`docs/m1-checkout.md`](docs/m1-checkout.md) | Контракт checkout-транзакції |
+| [`docs/labs-mapping.md`](docs/labs-mapping.md) | Як концепції лабораторних 1-6 застосовані в курсовій |
 
 Повний демо-сценарій: [docs/demo.md](docs/demo.md).
