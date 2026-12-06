@@ -1,0 +1,176 @@
+// Owner: @sanyalovemoney
+// Files: src/repositories/order-items-repository.ts
+import { Prisma, type PrismaClient } from "@prisma/client";
+
+type DbClient = PrismaClient | Prisma.TransactionClient;
+
+export function findOrderForReorder(db: DbClient, orderId: number) {
+  return db.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      customerId: true,
+      restaurantId: true,
+      status: true,
+      deliveryAddress: true,
+      paymentMethod: true,
+      items: {
+        orderBy: { dishId: "asc" },
+        select: {
+          dishId: true,
+          quantity: true,
+        },
+      },
+    },
+  });
+}
+
+export function findOrderWithItemDetails(db: DbClient, orderId: number) {
+  return db.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      status: true,
+      totalAmount: true,
+      items: {
+        orderBy: { dishId: "asc" },
+        select: {
+          dishId: true,
+          quantity: true,
+          unitPrice: true,
+          dish: {
+            select: {
+              name: true,
+              price: true,
+              isAvailable: true,
+              stockCount: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export function findDeliveredOrdersForReorder(
+  db: DbClient,
+  customerId: number,
+  limit: number,
+  offset: number,
+) {
+  return db.order.findMany({
+    where: {
+      customerId,
+      status: "delivered",
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    skip: offset,
+    select: {
+      id: true,
+      restaurantId: true,
+      totalAmount: true,
+      deliveryAddress: true,
+      paymentMethod: true,
+      createdAt: true,
+      restaurant: {
+        select: {
+          id: true,
+          name: true,
+          isActive: true,
+        },
+      },
+      items: {
+        orderBy: { dishId: "asc" },
+        select: {
+          dishId: true,
+          quantity: true,
+          unitPrice: true,
+          dish: {
+            select: {
+              name: true,
+              price: true,
+              isAvailable: true,
+              stockCount: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export interface CustomerRetentionRow {
+  cohortMonth: string;
+  cohortCustomers: number;
+  retainedCustomers: number;
+  retentionRatePct: string;
+  avgDaysToSecondOrder: string | null;
+}
+
+export async function findCustomerRetentionCohorts(
+  db: DbClient,
+  from: Date,
+  to: Date,
+): Promise<CustomerRetentionRow[]> {
+  const rows = await db.$queryRaw<
+    Array<{
+      cohort_month: string;
+      cohort_customers: number;
+      retained_customers: number;
+      retention_rate_pct: Prisma.Decimal;
+      avg_days_to_second_order: Prisma.Decimal | null;
+    }>
+  >(Prisma.sql`
+    WITH delivered_orders AS (
+      SELECT
+        o.customer_id,
+        o.created_at,
+        -- UTC buckets avoid session-timezone shifts across environments.
+        MIN(DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC')) OVER (
+          PARTITION BY o.customer_id
+        ) AS cohort_month,
+        ROW_NUMBER() OVER (
+          PARTITION BY o.customer_id
+          ORDER BY o.created_at ASC, o.id ASC
+        ) AS order_seq,
+        MIN(o.created_at) OVER (PARTITION BY o.customer_id) AS first_order_at
+      FROM orders o
+      JOIN customers c ON c.id = o.customer_id
+      WHERE o.status = 'delivered'
+        AND o.created_at >= ${from}
+        AND o.created_at < ${to}
+    ),
+    customer_retention AS (
+      SELECT
+        cohort_month,
+        customer_id,
+        MAX(CASE WHEN order_seq > 1 THEN 1 ELSE 0 END) AS is_retained,
+        MIN(
+          CASE
+            WHEN order_seq = 2
+            THEN EXTRACT(EPOCH FROM (created_at - first_order_at)) / 86400.0
+          END
+        ) AS days_to_second_order
+      FROM delivered_orders
+      GROUP BY cohort_month, customer_id
+    )
+    SELECT
+      TO_CHAR(cohort_month, 'YYYY-MM') AS cohort_month,
+      COUNT(*)::int AS cohort_customers,
+      SUM(is_retained)::int AS retained_customers,
+      ROUND((SUM(is_retained)::numeric / COUNT(*)) * 100, 2) AS retention_rate_pct,
+      ROUND(AVG(days_to_second_order)::numeric, 2) AS avg_days_to_second_order
+    FROM customer_retention
+    GROUP BY cohort_month
+    ORDER BY cohort_month ASC
+  `);
+
+  return rows.map((row) => ({
+    cohortMonth: row.cohort_month,
+    cohortCustomers: row.cohort_customers,
+    retainedCustomers: row.retained_customers,
+    retentionRatePct: row.retention_rate_pct.toString(),
+    avgDaysToSecondOrder: row.avg_days_to_second_order?.toString() ?? null,
+  }));
+}

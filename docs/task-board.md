@@ -122,18 +122,18 @@ M1, не дублює checkout-логіку.
 Майже все можна вже зараз; concurrency-тест чекає `orders.updated_at`.
 Використовує checkout/stock контракт M1.
 
-- [ ] Підтвердити пакет.
-- [ ] Reorder delivered order з актуальними цінами і новою перевіркою stock;
-      нестача stock відкочує всю операцію.
-- [ ] Update items лише для `created` order; атомарно перерахувати
-      total/stock + перевірити застарілий update.
-- [ ] Delete line item лише з unpaid created order; відновити stock і
-      перерахувати total.
-- [ ] Узгодити і протестувати правило для видалення останнього line item.
-- [ ] SELECT items конкретного order.
-- [ ] SELECT попередніх delivered orders для повторення.
-- [ ] Q6: retention клієнтів із тестом правильного результату.
-- [ ] PR зі success/failure/rollback/race tests; review і hash.
+- [x] Підтвердити M7 та використовувати погоджений M1 checkout/stock contract.
+- [x] Зробити reorder delivered order із актуальними цінами та новою
+      перевіркою stock; нестача stock відкочує всю операцію.
+- [ ] Реалізувати update items лише для `created` order; атомарно
+      перерахувати total/stock і перевірити застарілий update.
+- [ ] Дозволити delete line item лише з unpaid created order;
+      відновити stock і перерахувати total.
+- [ ] Узгодити й протестувати правило для видалення останнього line item.
+- [x] Реалізувати SELECT items конкретного order.
+- [x] Реалізувати SELECT попередніх delivered orders для повторення.
+- [x] Реалізувати Q6: retention клієнтів із тестом правильного результату.
+- [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
 
 ## Фінальні спільні пункти
 
