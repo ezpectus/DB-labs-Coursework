@@ -2,6 +2,7 @@
 // Files: test/unit/order-items-input.test.ts
 import { describe, expect, it } from "vitest";
 import {
+  parseCustomerRetentionInput,
   parseGetOrderItemsInput,
   parseListDeliveredOrdersInput,
   parseReorderInput,
@@ -79,5 +80,22 @@ describe("parseGetOrderItemsInput & parseListDeliveredOrdersInput", () => {
     expect(() =>
       parseListDeliveredOrdersInput({ customerId: 3, offset: -1 }),
     ).toThrowError("INVALID_OFFSET");
+  });
+});
+
+describe("parseCustomerRetentionInput", () => {
+  it("defaults to wide UTC range when omitted", () => {
+    const parsed = parseCustomerRetentionInput();
+    expect(parsed.from.toISOString()).toBe("2000-01-01T00:00:00.000Z");
+    expect(parsed.to.toISOString()).toBe("2100-01-01T00:00:00.000Z");
+  });
+
+  it("rejects inverted date range", () => {
+    expect(() =>
+      parseCustomerRetentionInput({
+        from: "2026-12-01T00:00:00Z",
+        to: "2026-11-01T00:00:00Z",
+      }),
+    ).toThrowError("INVALID_DATE_RANGE");
   });
 });

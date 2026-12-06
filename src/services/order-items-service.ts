@@ -4,6 +4,7 @@ import type { PrismaClient } from "@prisma/client";
 import { AppError } from "../domain/app-error";
 import type { PaymentMethod } from "../domain/order-input";
 import {
+  parseCustomerRetentionInput,
   parseGetOrderItemsInput,
   parseListDeliveredOrdersInput,
   parseReorderInput,
@@ -85,5 +86,18 @@ export async function listDeliveredOrdersForReorder(
     input.customerId,
     input.limit,
     input.offset,
+  );
+}
+
+export async function getCustomerRetention(
+  value: unknown = {},
+  db: PrismaClient = prisma,
+) {
+  const input = parseCustomerRetentionInput(value);
+
+  return orderItemsRepository.findCustomerRetentionCohorts(
+    db,
+    input.from,
+    input.to,
   );
 }

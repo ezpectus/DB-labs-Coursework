@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { checkoutOrder } from "../../src/services/checkout-service";
 import {
+  getCustomerRetention,
   getOrderItems,
   listDeliveredOrdersForReorder,
   reorderDeliveredOrder,
@@ -266,6 +267,76 @@ integrationDescribe("M7 order items & reorder", () => {
       );
       expect(page2).toHaveLength(1);
       expect(page2[0].id).toBe(olderDelivered.id);
+    });
+  });
+
+  describe("Q6 getCustomerRetention", () => {
+    it("computes cohort retention rate and average days to second delivered order", async () => {
+      const oneTimeCustomer = await db!.customer.create({
+        data: {
+          fullName: "One Time",
+          email: "onetime@example.test",
+        },
+      });
+      const cancelledOnlyCustomer = await db!.customer.create({
+        data: {
+          fullName: "Cancelled Only",
+          email: "cancelled@example.test",
+        },
+      });
+
+      await db!.order.createMany({
+        data: [
+          {
+            customerId,
+            restaurantId,
+            status: "delivered",
+            paymentMethod: "cash",
+            totalAmount: "5.00",
+            deliveryAddress: "Addr 1",
+            createdAt: new Date("2026-10-01T10:00:00.000Z"),
+          },
+          {
+            customerId,
+            restaurantId,
+            status: "delivered",
+            paymentMethod: "cash",
+            totalAmount: "5.00",
+            deliveryAddress: "Addr 1",
+            createdAt: new Date("2026-10-11T10:00:00.000Z"),
+          },
+          {
+            customerId: oneTimeCustomer.id,
+            restaurantId,
+            status: "delivered",
+            paymentMethod: "card",
+            totalAmount: "5.00",
+            deliveryAddress: "Addr 2",
+            createdAt: new Date("2026-10-05T10:00:00.000Z"),
+          },
+          {
+            customerId: cancelledOnlyCustomer.id,
+            restaurantId,
+            status: "cancelled",
+            paymentMethod: "card",
+            totalAmount: "5.00",
+            deliveryAddress: "Addr 3",
+            createdAt: new Date("2026-10-06T10:00:00.000Z"),
+          },
+        ],
+      });
+
+      const cohorts = await getCustomerRetention({}, db!);
+
+      expect(cohorts).toEqual([
+        {
+          cohortMonth: "2026-10",
+          cohortCustomers: 2,
+          retainedCustomers: 1,
+          retentionRatePct: "50",
+          avgDaysToSecondOrder: "10",
+        },
+      ]);
     });
   });
 });

@@ -20,6 +20,11 @@ export interface ListDeliveredOrdersInput {
   offset: number;
 }
 
+export interface CustomerRetentionInput {
+  from: Date;
+  to: Date;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -98,4 +103,37 @@ export function parseListDeliveredOrdersInput(
   }
 
   return { customerId, limit, offset };
+}
+
+function parseDateValue(value: unknown, code: string): Date {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) throw new AppError(code, 400);
+    return value;
+  }
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  throw new AppError(code, 400);
+}
+
+export function parseCustomerRetentionInput(
+  value: unknown = {},
+): CustomerRetentionInput {
+  if (!isRecord(value)) throw new AppError("INVALID_INPUT", 400);
+
+  const from =
+    value.from !== undefined
+      ? parseDateValue(value.from, "INVALID_FROM_DATE")
+      : new Date("2000-01-01T00:00:00.000Z");
+  const to =
+    value.to !== undefined
+      ? parseDateValue(value.to, "INVALID_TO_DATE")
+      : new Date("2100-01-01T00:00:00.000Z");
+
+  if (from >= to) {
+    throw new AppError("INVALID_DATE_RANGE", 400);
+  }
+
+  return { from, to };
 }
