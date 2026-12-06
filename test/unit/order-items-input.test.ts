@@ -6,6 +6,7 @@ import {
   parseGetOrderItemsInput,
   parseListDeliveredOrdersInput,
   parseReorderInput,
+  parseUpdateOrderItemsInput,
 } from "../../src/domain/order-items-input";
 
 describe("parseReorderInput", () => {
@@ -97,5 +98,53 @@ describe("parseCustomerRetentionInput", () => {
         to: "2026-11-01T00:00:00Z",
       }),
     ).toThrowError("INVALID_DATE_RANGE");
+  });
+});
+
+describe("parseUpdateOrderItemsInput", () => {
+  it("accepts valid update items input with expectedUpdatedAt", () => {
+    const parsed = parseUpdateOrderItemsInput({
+      orderId: 5,
+      expectedUpdatedAt: "2026-12-06T12:00:00.000Z",
+      items: [
+        { dishId: 1, quantity: 2 },
+        { dishId: 2, quantity: 1 },
+      ],
+    });
+
+    expect(parsed.orderId).toBe(5);
+    expect(parsed.expectedUpdatedAt.toISOString()).toBe(
+      "2026-12-06T12:00:00.000Z",
+    );
+    expect(parsed.items).toHaveLength(2);
+  });
+
+  it("rejects invalid expectedUpdatedAt, empty items, or duplicate dishId", () => {
+    expect(() =>
+      parseUpdateOrderItemsInput({
+        orderId: 5,
+        expectedUpdatedAt: "not-a-date",
+        items: [{ dishId: 1, quantity: 1 }],
+      }),
+    ).toThrowError("INVALID_EXPECTED_UPDATED_AT");
+
+    expect(() =>
+      parseUpdateOrderItemsInput({
+        orderId: 5,
+        expectedUpdatedAt: "2026-12-06T12:00:00.000Z",
+        items: [],
+      }),
+    ).toThrowError("INVALID_ITEMS");
+
+    expect(() =>
+      parseUpdateOrderItemsInput({
+        orderId: 5,
+        expectedUpdatedAt: "2026-12-06T12:00:00.000Z",
+        items: [
+          { dishId: 1, quantity: 1 },
+          { dishId: 1, quantity: 2 },
+        ],
+      }),
+    ).toThrowError("DUPLICATE_DISH");
   });
 });

@@ -8,6 +8,7 @@ import {
   getOrderItems,
   listDeliveredOrdersForReorder,
   reorderDeliveredOrder,
+  updateOrderItems,
 } from "../../src/services/order-items-service";
 
 const testUrl = process.env.TEST_DATABASE_URL;
@@ -170,6 +171,269 @@ integrationDescribe("M7 order items & reorder", () => {
       await expect(
         db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
       ).resolves.toMatchObject({ stockCount: 5 });
+    });
+  });
+
+  describe("updateOrderItems", () => {
+    it("updates quantities, adjusts stock, advances updatedAt, and recalculates totals", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "card",
+          items: [
+            { dishId: firstDishId, quantity: 2 },
+            { dishId: secondDishId, quantity: 1 },
+          ],
+        },
+        db!,
+      );
+
+      const updated = await updateOrderItems(
+        {
+          orderId: order.id,
+          expectedUpdatedAt: order.updatedAt,
+          items: [
+            { dishId: firstDishId, quantity: 1 },
+            { dishId: secondDishId, quantity: 3 },
+          ],
+        },
+        db!,
+      );
+
+      expect(updated.totalAmount.toString()).toBe("15.5");
+      expect(updated.payment?.amount.toString()).toBe("15.5");
+      expect(updated.updatedAt.getTime()).toBeGreaterThan(
+        order.updatedAt.getTime(),
+      );
+      expect(updated.items.map((item) => item.quantity)).toEqual([1, 3]);
+
+      await expect(
+        db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
+      ).resolves.toMatchObject({ stockCount: 4 });
+      await expect(
+        db!.dish.findUniqueOrThrow({ where: { id: secondDishId } }),
+      ).resolves.toMatchObject({ stockCount: 1 });
+    });
+
+    it("rejects update for non-created or paid orders", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "card",
+          items: [{ dishId: firstDishId, quantity: 1 }],
+        },
+        db!,
+      );
+
+      await db!.payment.update({
+        where: { orderId: order.id },
+        data: { status: "paid" },
+      });
+
+      await expect(
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [{ dishId: firstDishId, quantity: 2 }],
+          },
+          db!,
+        ),
+      ).rejects.toMatchObject({ code: "ORDER_ALREADY_PAID" });
+
+      await db!.order.update({
+        where: { id: order.id },
+        data: { status: "confirmed" },
+      });
+
+      await expect(
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [{ dishId: firstDishId, quantity: 2 }],
+          },
+          db!,
+        ),
+      ).rejects.toMatchObject({ code: "ORDER_NOT_EDITABLE" });
+    });
+
+    it("rolls back stock and item changes when increased quantity exceeds stock", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [{ dishId: firstDishId, quantity: 2 }],
+        },
+        db!,
+      );
+
+      await expect(
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [
+              { dishId: firstDishId, quantity: 1 },
+              { dishId: secondDishId, quantity: 10 },
+            ],
+          },
+          db!,
+        ),
+      ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
+
+      const unchanged = await db!.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true },
+      });
+      expect(unchanged.totalAmount.toString()).toBe("10");
+      expect(unchanged.items).toHaveLength(1);
+      expect(unchanged.items[0].quantity).toBe(2);
+      await expect(
+        db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
+      ).resolves.toMatchObject({ stockCount: 3 });
+    });
+
+    it("rejects stale expectedUpdatedAt and allows only one winner in concurrent race", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [{ dishId: firstDishId, quantity: 1 }],
+        },
+        db!,
+      );
+
+      const results = await Promise.allSettled([
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [{ dishId: firstDishId, quantity: 2 }],
+          },
+          db!,
+        ),
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [{ dishId: firstDishId, quantity: 3 }],
+          },
+          db!,
+        ),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter((r) => r.status === "rejected");
+
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
+        code: "STALE_ORDER_UPDATE",
+      });
+
+      const finalOrder = await db!.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true },
+      });
+      const finalDish = await db!.dish.findUniqueOrThrow({
+        where: { id: firstDishId },
+      });
+      expect(finalOrder.items[0].quantity + finalDish.stockCount).toBe(5);
+    });
+
+    it("handles concurrent add of the same new dish without leaking raw unique errors", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [{ dishId: firstDishId, quantity: 1 }],
+        },
+        db!,
+      );
+
+      const results = await Promise.allSettled([
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [
+              { dishId: firstDishId, quantity: 1 },
+              { dishId: secondDishId, quantity: 1 },
+            ],
+          },
+          db!,
+        ),
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: order.updatedAt,
+            items: [
+              { dishId: firstDishId, quantity: 1 },
+              { dishId: secondDishId, quantity: 2 },
+            ],
+          },
+          db!,
+        ),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter((r) => r.status === "rejected");
+
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
+        code: "STALE_ORDER_UPDATE",
+      });
+    });
+
+    it("allows reducing quantity of an unavailable dish but rejects increasing it", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [{ dishId: firstDishId, quantity: 2 }],
+        },
+        db!,
+      );
+
+      await db!.dish.update({
+        where: { id: firstDishId },
+        data: { isAvailable: false },
+      });
+
+      const reduced = await updateOrderItems(
+        {
+          orderId: order.id,
+          expectedUpdatedAt: order.updatedAt,
+          items: [{ dishId: firstDishId, quantity: 1 }],
+        },
+        db!,
+      );
+      expect(reduced.totalAmount.toString()).toBe("5");
+
+      await expect(
+        updateOrderItems(
+          {
+            orderId: order.id,
+            expectedUpdatedAt: reduced.updatedAt,
+            items: [{ dishId: firstDishId, quantity: 2 }],
+          },
+          db!,
+        ),
+      ).rejects.toMatchObject({ code: "DISH_UNAVAILABLE" });
     });
   });
 

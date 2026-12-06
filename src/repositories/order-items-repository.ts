@@ -25,6 +25,112 @@ export function findOrderForReorder(db: DbClient, orderId: number) {
   });
 }
 
+export function lockOrderForUpdate(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+) {
+  return tx.$queryRaw<Array<{ id: number }>>(
+    Prisma.sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`,
+  );
+}
+
+export function findOrderWithItemsAndPayment(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+) {
+  return tx.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      restaurantId: true,
+      status: true,
+      totalAmount: true,
+      updatedAt: true,
+      items: {
+        orderBy: { dishId: "asc" },
+        select: {
+          dishId: true,
+          quantity: true,
+          unitPrice: true,
+        },
+      },
+      payment: {
+        select: {
+          id: true,
+          status: true,
+        },
+      },
+    },
+  });
+}
+
+export function incrementDishStock(
+  tx: Prisma.TransactionClient,
+  dishId: number,
+  quantity: number,
+) {
+  return tx.dish.update({
+    where: { id: dishId },
+    data: { stockCount: { increment: quantity } },
+  });
+}
+
+export function deleteOrderItemsByDishIds(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+  dishIds: number[],
+) {
+  return tx.orderItem.deleteMany({
+    where: {
+      orderId,
+      dishId: { in: dishIds },
+    },
+  });
+}
+
+export function updateOrderItemQuantity(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+  dishId: number,
+  quantity: number,
+) {
+  return tx.orderItem.update({
+    where: { orderId_dishId: { orderId, dishId } },
+    data: { quantity },
+  });
+}
+
+export function updateOrderTotalIfVersionMatches(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+  expectedUpdatedAt: Date,
+  newTotalAmount: Prisma.Decimal,
+  nextUpdatedAt: Date,
+) {
+  // Truncate to ms so JS Date matches Postgres TIMESTAMPTZ(6) defaults.
+  return tx.$executeRaw(Prisma.sql`
+    UPDATE orders
+    SET total_amount = ${newTotalAmount}, updated_at = ${nextUpdatedAt}
+    WHERE id = ${orderId}
+      AND status = 'created'
+      AND DATE_TRUNC('milliseconds', updated_at) = DATE_TRUNC('milliseconds', ${expectedUpdatedAt}::timestamptz)
+  `);
+}
+
+export function updatePendingPaymentAmount(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+  amount: Prisma.Decimal,
+) {
+  return tx.payment.updateMany({
+    where: {
+      orderId,
+      status: "pending",
+    },
+    data: { amount },
+  });
+}
+
 export function findOrderWithItemDetails(db: DbClient, orderId: number) {
   return db.order.findUnique({
     where: { id: orderId },

@@ -125,7 +125,7 @@ M1, не дублює checkout-логіку.
 - [x] Підтвердити M7 та використовувати погоджений M1 checkout/stock contract.
 - [x] Зробити reorder delivered order із актуальними цінами та новою
       перевіркою stock; нестача stock відкочує всю операцію.
-- [ ] Реалізувати update items лише для `created` order; атомарно
+- [x] Реалізувати update items лише для `created` order; атомарно
       перерахувати total/stock і перевірити застарілий update.
 - [ ] Дозволити delete line item лише з unpaid created order;
       відновити stock і перерахувати total.

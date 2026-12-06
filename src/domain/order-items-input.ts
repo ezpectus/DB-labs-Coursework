@@ -10,6 +10,12 @@ export interface ReorderInput {
   paymentMethod?: PaymentMethod;
 }
 
+export interface UpdateOrderItemsInput {
+  orderId: number;
+  expectedUpdatedAt: Date;
+  items: Array<{ dishId: number; quantity: number }>;
+}
+
 export interface GetOrderItemsInput {
   orderId: number;
 }
@@ -136,4 +142,36 @@ export function parseCustomerRetentionInput(
   }
 
   return { from, to };
+}
+
+export function parseUpdateOrderItemsInput(
+  value: unknown,
+): UpdateOrderItemsInput {
+  if (!isRecord(value)) throw new AppError("INVALID_INPUT", 400);
+
+  const orderId = positiveInteger(value.orderId, "INVALID_ORDER_ID");
+  const expectedUpdatedAt = parseDateValue(
+    value.expectedUpdatedAt,
+    "INVALID_EXPECTED_UPDATED_AT",
+  );
+
+  if (!Array.isArray(value.items) || value.items.length === 0) {
+    throw new AppError("INVALID_ITEMS", 400);
+  }
+
+  const seenDishIds = new Set<number>();
+  const items = value.items.map((item) => {
+    if (!isRecord(item)) throw new AppError("INVALID_ITEM", 400);
+    const dishId = positiveInteger(item.dishId, "INVALID_DISH_ID");
+    const quantity = positiveInteger(item.quantity, "INVALID_QUANTITY");
+    if (seenDishIds.has(dishId)) throw new AppError("DUPLICATE_DISH", 400);
+    seenDishIds.add(dishId);
+    return { dishId, quantity };
+  });
+
+  return {
+    orderId,
+    expectedUpdatedAt,
+    items,
+  };
 }
