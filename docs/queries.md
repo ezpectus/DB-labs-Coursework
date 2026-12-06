@@ -1,0 +1,115 @@
+# Аналитичні запити
+
+Кожен запит відповідає на бізнес-питання. SQL — сирий через Prisma
+`$queryRaw` з параметризацією (рядки не конкатенуються, ін'єкція
+неможлива). Виконання — у сервісному шарі, integration-тести звіряють
+результат із ручним перерахунком фікстур.
+
+## Q1 — місячний дохід ресторанів
+
+**Бізнес-питання:** скільки заробив кожен ресторан по місяцях? База для
+розподілу комісії платформи і оцінки динаміки партнерів.
+
+**Файл:** `src/repositories/analytics-repository.ts`
+
+```sql
+SELECT
+  r.id AS restaurant_id,
+  r.name AS restaurant_name,
+  DATE_TRUNC('month', o.created_at) AS month,
+  COUNT(o.id)::int AS order_count,
+  SUM(o.total_amount) AS revenue
+FROM orders o
+JOIN restaurants r ON r.id = o.restaurant_id
+WHERE o.status = 'delivered'
+GROUP BY r.id, r.name, DATE_TRUNC('month', o.created_at)
+ORDER BY month DESC, revenue DESC
+```
+
+**Логіка:** дохід — тільки `delivered` замовлення: created/cancelled гроші
+не принесли, тому вони відсікаються в WHERE ще до групування.
+`DATE_TRUNC('month', ...)` обрізає дату до першого числа — всі замовлення
+одного місяця сідають у один бакет. Групуємо по ресторану й бакету,
+`SUM`/`COUNT` агрегують усередині. Сортування — свіжий місяць перший,
+всередині місяця лідер за сумою вище.
+
+**Приклад виводу (seed-дані):**
+
+| restaurant | month | order_count | revenue |
+|---|---|---|---|
+| Sushiya | 2026-02 | 2 | 660.00 |
+| Amici Pizza | 2026-01 | 2 | 710.00 |
+
+Перевірка вручну по сиду: Amici у січні — 2×Margherita+2×Cola (400) і
+Quattro+Tiramisu (310) = 710, сходиться. Integration-тест
+`test/integration/monthly-revenue.test.ts` додатково підкладає замовлення
+в статусах created/cancelled з великими сумами й доводить, що вони у
+виручку не потрапляють.
+
+## Q6 — retention клієнтів по когортах
+
+**Бізнес-питання:** скільки клієнтів із когорти місяця першого замовлення
+повертаються за повторним, і як швидко? Метрика лояльності — наскільки
+сервіс тримає людей після першого досвіду.
+
+**Файл:** `src/repositories/order-items-repository.ts`
+(`findCustomerRetentionCohorts`)
+
+```sql
+WITH delivered_orders AS (
+  SELECT
+    o.customer_id,
+    o.created_at,
+    MIN(DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC')) OVER (
+      PARTITION BY o.customer_id
+    ) AS cohort_month,
+    ROW_NUMBER() OVER (
+      PARTITION BY o.customer_id
+      ORDER BY o.created_at ASC, o.id ASC
+    ) AS order_seq,
+    MIN(o.created_at) OVER (PARTITION BY o.customer_id) AS first_order_at
+  FROM orders o
+  JOIN customers c ON c.id = o.customer_id
+  WHERE o.status = 'delivered'
+    AND o.created_at >= $1
+    AND o.created_at < $2
+),
+customer_retention AS (
+  SELECT
+    cohort_month,
+    customer_id,
+    MAX(CASE WHEN order_seq > 1 THEN 1 ELSE 0 END) AS is_retained,
+    MIN(CASE WHEN order_seq = 2
+      THEN EXTRACT(EPOCH FROM (created_at - first_order_at)) / 86400.0
+    END) AS days_to_second_order
+  FROM delivered_orders
+  GROUP BY cohort_month, customer_id
+)
+SELECT
+  TO_CHAR(cohort_month, 'YYYY-MM') AS cohort_month,
+  COUNT(*)::int AS cohort_customers,
+  SUM(is_retained)::int AS retained_customers,
+  ROUND((SUM(is_retained)::numeric / COUNT(*)) * 100, 2) AS retention_rate_pct,
+  ROUND(AVG(days_to_second_order)::numeric, 2) AS avg_days_to_second_order
+FROM customer_retention
+GROUP BY cohort_month
+ORDER BY cohort_month ASC
+```
+
+**Логіка:** дві CTE. Перша розкладає delivered-замовлення window-функціями:
+`MIN(DATE_TRUNC ...) OVER (PARTITION BY customer)` — місяць першого
+замовлення клієнта, тобто його когорта; `ROW_NUMBER` нумерує замовлення
+клієнта в хронології (id як tiebreaker); окремо пам'ятаємо час першого.
+UTC-бакет явно через `AT TIME ZONE 'UTC'`, бо інакше результат залежить
+від session-timezone сервера — відтворюваність важливіша за локальну
+красивість. Друга CTE згортає до рівня клієнта: чи був повторний
+(order_seq > 1) і за скільки днів прийшов другий (різниця епох у секундах,
+діленням у дні). Фінал агрегує когорти: відсоток retained і середній час
+повторного замовлення.
+
+**Приклад виводу:** когорта `2026-01` з трьома клієнтами, двоє повернулись
+— retention 66.67%, середній час до другого замовлення ~20 днів.
+
+**Чому це складний запит по методичці:** CTE × 2, window functions
+(MIN OVER, ROW_NUMBER), умовна агрегація CASE в MAX/MIN, EXTRACT/EPOCH
+арифметика дат — повний набір.
