@@ -3,7 +3,7 @@
   "info": {
     "title": "FoodDelivery API",
     "version": "0.1.0",
-    "description": "KPI databases coursework — food delivery backend. Base layer: checkout, courier assignment, customer soft-delete, menu, order history, revenue analytics."
+    "description": "KPI databases coursework — food delivery backend. Base layer: checkout, courier assignment, customer soft-delete, menu, order history, revenue analytics. Payment endpoints (M5 package) implemented by @konkusandrey-gif; their OpenAPI documentation written by the team lead as integration help."
   },
   "servers": [{ "url": "http://localhost:3000/api" }],
   "paths": {
