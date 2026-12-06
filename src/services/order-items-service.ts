@@ -235,8 +235,34 @@ export async function deleteOrderItem(
 ) {
   const input = parseDeleteOrderItemInput(value);
 
+  if (input.expectedUpdatedAt) {
+    const claimTimestamp = new Date();
+    const claimed = await orderItemsRepository.claimOrderForUpdate(
+      db,
+      input.orderId,
+      input.expectedUpdatedAt,
+      claimTimestamp,
+    );
+    if (claimed !== 1) {
+      const order = await orderItemsRepository.findOrderWithItemsAndPayment(
+        db,
+        input.orderId,
+      );
+      if (!order) throw new AppError("ORDER_NOT_FOUND", 404);
+      if (order.status !== "created") {
+        throw new AppError("ORDER_NOT_EDITABLE", 409);
+      }
+      if (order.payment?.status === "paid") {
+        throw new AppError("ORDER_ALREADY_PAID", 409);
+      }
+      throw new AppError("STALE_ORDER_UPDATE", 409);
+    }
+  }
+
   return db.$transaction(async (tx) => {
-    await orderItemsRepository.lockOrderForUpdate(tx, input.orderId);
+    if (!input.expectedUpdatedAt) {
+      await orderItemsRepository.lockOrderForUpdate(tx, input.orderId);
+    }
 
     const order = await orderItemsRepository.findOrderWithItemsAndPayment(
       tx,
@@ -248,12 +274,6 @@ export async function deleteOrderItem(
     }
     if (order.payment?.status === "paid") {
       throw new AppError("ORDER_ALREADY_PAID", 409);
-    }
-    if (
-      input.expectedUpdatedAt &&
-      order.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()
-    ) {
-      throw new AppError("STALE_ORDER_UPDATE", 409);
     }
 
     const targetItem = order.items.find((item) => item.dishId === input.dishId);

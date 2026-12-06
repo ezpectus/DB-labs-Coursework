@@ -531,6 +531,59 @@ integrationDescribe("M7 order items & reorder", () => {
         db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
       ).resolves.toMatchObject({ stockCount: 3 });
     });
+
+    it("rejects stale concurrent delete and allows only one winner", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [
+            { dishId: firstDishId, quantity: 2 },
+            { dishId: secondDishId, quantity: 1 },
+          ],
+        },
+        db!,
+      );
+
+      const results = await Promise.allSettled([
+        deleteOrderItem(
+          {
+            orderId: order.id,
+            dishId: firstDishId,
+            expectedUpdatedAt: order.updatedAt,
+          },
+          db!,
+        ),
+        deleteOrderItem(
+          {
+            orderId: order.id,
+            dishId: firstDishId,
+            expectedUpdatedAt: order.updatedAt,
+          },
+          db!,
+        ),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter((r) => r.status === "rejected");
+
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
+        code: "STALE_ORDER_UPDATE",
+      });
+
+      const finalOrder = await db!.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true },
+      });
+      expect(finalOrder.items).toHaveLength(1);
+      await expect(
+        db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
+      ).resolves.toMatchObject({ stockCount: 5 });
+    });
   });
 
   describe("SELECT queries", () => {
