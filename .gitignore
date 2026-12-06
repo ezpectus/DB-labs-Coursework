@@ -30,9 +30,6 @@ docs/internal.md
 # ПРИВАТНЕ: внутрішній design reference обраного FoodDelivery домену
 docs/internals/
 
-# TEMP: publish with the final documentation batch
-docs/demo.md
-
 # OS junk
 .DS_Store
 Thumbs.db
