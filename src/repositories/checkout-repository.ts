@@ -5,7 +5,10 @@ import { Prisma } from "@prisma/client";
 type Transaction = Prisma.TransactionClient;
 
 export function findCustomer(tx: Transaction, id: number) {
-  return tx.customer.findUnique({ where: { id }, select: { id: true } });
+  return tx.customer.findUnique({
+    where: { id },
+    select: { id: true, deletedAt: true },
+  });
 }
 
 export function findRestaurant(tx: Transaction, id: number) {

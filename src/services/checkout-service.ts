@@ -17,7 +17,9 @@ export async function checkoutOrder(
 
   return db.$transaction(async (tx) => {
     const customer = await checkoutRepository.findCustomer(tx, input.customerId);
-    if (!customer) throw new AppError("CUSTOMER_NOT_FOUND", 404);
+    if (!customer || customer.deletedAt) {
+      throw new AppError("CUSTOMER_NOT_FOUND", 404);
+    }
 
     const restaurant = await checkoutRepository.findRestaurant(
       tx,
