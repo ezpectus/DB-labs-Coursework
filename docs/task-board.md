@@ -134,6 +134,8 @@ M1, не дублює checkout-логіку.
 - [x] Реалізувати SELECT попередніх delivered orders для повторення.
 - [x] Реалізувати Q6: retention клієнтів із тестом правильного результату.
 - [ ] Подати PR зі success/failure/rollback/race tests; пройти review і записати hash.
+- [ ] M7.x — HTTP wiring сервісів у routes/openapi (scope-рішення: власник M7 чи інтеграція M1).
+
 
 ## Фінальні спільні пункти
 
