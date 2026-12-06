@@ -25,6 +25,20 @@ export function findOrderForReorder(db: DbClient, orderId: number) {
   });
 }
 
+export function claimOrderForUpdate(
+  db: PrismaClient,
+  orderId: number,
+  expectedUpdatedAt: Date,
+  claimTimestamp: Date,
+) {
+  return db.$executeRaw(Prisma.sql`
+    UPDATE orders
+    SET updated_at = ${claimTimestamp}
+    WHERE id = ${orderId}
+      AND DATE_TRUNC('milliseconds', updated_at) = DATE_TRUNC('milliseconds', ${expectedUpdatedAt}::timestamptz)
+  `);
+}
+
 export function lockOrderForUpdate(
   tx: Prisma.TransactionClient,
   orderId: number,

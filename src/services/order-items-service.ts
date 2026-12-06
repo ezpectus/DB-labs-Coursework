@@ -55,9 +55,29 @@ export async function updateOrderItems(
 ) {
   const input = parseUpdateOrderItemsInput(value);
 
-  return db.$transaction(async (tx) => {
-    await orderItemsRepository.lockOrderForUpdate(tx, input.orderId);
+  const claimTimestamp = new Date();
+  const claimed = await orderItemsRepository.claimOrderForUpdate(
+    db,
+    input.orderId,
+    input.expectedUpdatedAt,
+    claimTimestamp,
+  );
+  if (claimed !== 1) {
+    const order = await orderItemsRepository.findOrderWithItemsAndPayment(
+      db,
+      input.orderId,
+    );
+    if (!order) throw new AppError("ORDER_NOT_FOUND", 404);
+    if (order.status !== "created") {
+      throw new AppError("ORDER_NOT_EDITABLE", 409);
+    }
+    if (order.payment?.status === "paid") {
+      throw new AppError("ORDER_ALREADY_PAID", 409);
+    }
+    throw new AppError("STALE_ORDER_UPDATE", 409);
+  }
 
+  return db.$transaction(async (tx) => {
     const order = await orderItemsRepository.findOrderWithItemsAndPayment(
       tx,
       input.orderId,
@@ -68,9 +88,6 @@ export async function updateOrderItems(
     }
     if (order.payment?.status === "paid") {
       throw new AppError("ORDER_ALREADY_PAID", 409);
-    }
-    if (order.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
-      throw new AppError("STALE_ORDER_UPDATE", 409);
     }
 
     const dishes = await checkoutRepository.findDishes(
@@ -192,7 +209,7 @@ export async function updateOrderItems(
       await orderItemsRepository.updateOrderTotalIfVersionMatches(
         tx,
         order.id,
-        input.expectedUpdatedAt,
+        claimTimestamp,
         newTotalAmount,
         nextUpdatedAt,
       );
