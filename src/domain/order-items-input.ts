@@ -16,6 +16,12 @@ export interface UpdateOrderItemsInput {
   items: Array<{ dishId: number; quantity: number }>;
 }
 
+export interface DeleteOrderItemInput {
+  orderId: number;
+  dishId: number;
+  expectedUpdatedAt?: Date;
+}
+
 export interface GetOrderItemsInput {
   orderId: number;
 }
@@ -173,5 +179,28 @@ export function parseUpdateOrderItemsInput(
     orderId,
     expectedUpdatedAt,
     items,
+  };
+}
+
+export function parseDeleteOrderItemInput(
+  value: unknown,
+): DeleteOrderItemInput {
+  if (!isRecord(value)) throw new AppError("INVALID_INPUT", 400);
+
+  const orderId = positiveInteger(value.orderId, "INVALID_ORDER_ID");
+  const dishId = positiveInteger(value.dishId, "INVALID_DISH_ID");
+
+  let expectedUpdatedAt: Date | undefined;
+  if (value.expectedUpdatedAt !== undefined) {
+    expectedUpdatedAt = parseDateValue(
+      value.expectedUpdatedAt,
+      "INVALID_EXPECTED_UPDATED_AT",
+    );
+  }
+
+  return {
+    orderId,
+    dishId,
+    expectedUpdatedAt,
   };
 }

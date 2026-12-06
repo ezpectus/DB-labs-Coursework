@@ -127,9 +127,9 @@ M1, не дублює checkout-логіку.
       перевіркою stock; нестача stock відкочує всю операцію.
 - [x] Реалізувати update items лише для `created` order; атомарно
       перерахувати total/stock і перевірити застарілий update.
-- [ ] Дозволити delete line item лише з unpaid created order;
+- [x] Дозволити delete line item лише з unpaid created order;
       відновити stock і перерахувати total.
-- [ ] Узгодити й протестувати правило для видалення останнього line item.
+- [x] Узгодити й протестувати правило для видалення останнього line item.
 - [x] Реалізувати SELECT items конкретного order.
 - [x] Реалізувати SELECT попередніх delivered orders для повторення.
 - [x] Реалізувати Q6: retention клієнтів із тестом правильного результату.

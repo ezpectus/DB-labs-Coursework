@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { checkoutOrder } from "../../src/services/checkout-service";
 import {
+  deleteOrderItem,
   getCustomerRetention,
   getOrderItems,
   listDeliveredOrdersForReorder,
@@ -434,6 +435,101 @@ integrationDescribe("M7 order items & reorder", () => {
           db!,
         ),
       ).rejects.toMatchObject({ code: "DISH_UNAVAILABLE" });
+    });
+  });
+
+  describe("deleteOrderItem", () => {
+    it("deletes one item from unpaid created order, restores stock, and recalculates totals", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "card",
+          items: [
+            { dishId: firstDishId, quantity: 2 },
+            { dishId: secondDishId, quantity: 1 },
+          ],
+        },
+        db!,
+      );
+
+      const updated = await deleteOrderItem(
+        { orderId: order.id, dishId: firstDishId },
+        db!,
+      );
+
+      expect(updated.items).toHaveLength(1);
+      expect(updated.items[0].dishId).toBe(secondDishId);
+      expect(updated.totalAmount.toString()).toBe("3.5");
+      expect(updated.payment?.amount.toString()).toBe("3.5");
+      expect(updated.updatedAt.getTime()).toBeGreaterThan(
+        order.updatedAt.getTime(),
+      );
+
+      await expect(
+        db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
+      ).resolves.toMatchObject({ stockCount: 5 });
+    });
+
+    it("rejects deleting an item from paid or non-created orders", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "card",
+          items: [
+            { dishId: firstDishId, quantity: 1 },
+            { dishId: secondDishId, quantity: 1 },
+          ],
+        },
+        db!,
+      );
+
+      await db!.payment.update({
+        where: { orderId: order.id },
+        data: { status: "paid" },
+      });
+
+      await expect(
+        deleteOrderItem({ orderId: order.id, dishId: firstDishId }, db!),
+      ).rejects.toMatchObject({ code: "ORDER_ALREADY_PAID" });
+
+      await db!.order.update({
+        where: { id: order.id },
+        data: { status: "delivering" },
+      });
+
+      await expect(
+        deleteOrderItem({ orderId: order.id, dishId: firstDishId }, db!),
+      ).rejects.toMatchObject({ code: "ORDER_NOT_EDITABLE" });
+    });
+
+    it("forbids deleting the last remaining line item", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          deliveryAddress: "10 Khreshchatyk St",
+          paymentMethod: "cash",
+          items: [{ dishId: firstDishId, quantity: 2 }],
+        },
+        db!,
+      );
+
+      await expect(
+        deleteOrderItem({ orderId: order.id, dishId: firstDishId }, db!),
+      ).rejects.toMatchObject({ code: "LAST_ORDER_ITEM_FORBIDDEN" });
+
+      const unchanged = await db!.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { items: true },
+      });
+      expect(unchanged.items).toHaveLength(1);
+      await expect(
+        db!.dish.findUniqueOrThrow({ where: { id: firstDishId } }),
+      ).resolves.toMatchObject({ stockCount: 3 });
     });
   });
 

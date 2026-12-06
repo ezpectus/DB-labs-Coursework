@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseCustomerRetentionInput,
+  parseDeleteOrderItemInput,
   parseGetOrderItemsInput,
   parseListDeliveredOrdersInput,
   parseReorderInput,
@@ -146,5 +147,29 @@ describe("parseUpdateOrderItemsInput", () => {
         ],
       }),
     ).toThrowError("DUPLICATE_DISH");
+  });
+});
+
+describe("parseDeleteOrderItemInput", () => {
+  it("accepts valid delete item input", () => {
+    const parsed = parseDeleteOrderItemInput({
+      orderId: 5,
+      dishId: 2,
+    });
+
+    expect(parsed).toEqual({
+      orderId: 5,
+      dishId: 2,
+      expectedUpdatedAt: undefined,
+    });
+  });
+
+  it("rejects invalid orderId or dishId", () => {
+    expect(() =>
+      parseDeleteOrderItemInput({ orderId: 0, dishId: 2 }),
+    ).toThrowError("INVALID_ORDER_ID");
+    expect(() =>
+      parseDeleteOrderItemInput({ orderId: 5, dishId: -1 }),
+    ).toThrowError("INVALID_DISH_ID");
   });
 });
