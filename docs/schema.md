@@ -5,6 +5,8 @@ PostgreSQL 17, вісім пов'язаних таблиць. Міграції �
 
 ## ER-діаграма
 
+> Датовані снапшоти цієї діаграми (mmd + png): `docs/schemas/`
+
 ```mermaid
 erDiagram
     customers ||--o{ orders : places
@@ -72,7 +74,7 @@ erDiagram
     }
     payments {
         int id PK
-        int order_id FK UK
+        int order_id FK, UK
         numeric amount
         varchar method
         varchar status
