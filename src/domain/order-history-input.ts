@@ -1,6 +1,7 @@
 // Owner: Denys Stepanenko (@ezpectus)
 // Files: src/domain/order-history-input.ts
 import { AppError } from "./app-error";
+import { isRecord, positiveInteger } from "./order-input";
 
 export const ORDER_HISTORY_MAX_LIMIT = 50;
 
@@ -8,17 +9,6 @@ export interface OrderHistoryInput {
   customerId: number;
   page: number;
   limit: number;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function positiveInteger(value: unknown, code: string): number {
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-    throw new AppError(code, 400);
-  }
-  return value;
 }
 
 export function parseOrderHistoryInput(value: unknown): OrderHistoryInput {
