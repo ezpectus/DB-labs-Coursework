@@ -17,6 +17,14 @@ import {
   listPayments,
   refundPayment,
 } from "../services/payment-service";
+import {
+  deleteOrderItem,
+  getCustomerRetention,
+  getOrderItems,
+  listDeliveredOrdersForReorder,
+  reorderDeliveredOrder,
+  updateOrderItems,
+} from "../services/order-items-service";
 
 function intParam(value: string): number {
   return Number(value);
@@ -167,6 +175,92 @@ export function buildRouter(): Router {
   router.get("/analytics/average-check", async (_req, res, next) => {
     try {
       const rows = await getAverageCheckPerRestaurant();
+      res.json(rows);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // M7 — @sanyalovemoney
+  router.put("/orders/:orderId/items", async (req, res, next) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const order = await updateOrderItems({
+        ...body,
+        orderId: intParam(req.params.orderId),
+      });
+      res.json(order);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete("/orders/:orderId/items/:itemId", async (req, res, next) => {
+    try {
+      const query = req.query as Record<string, string>;
+      const order = await deleteOrderItem({
+        orderId: intParam(req.params.orderId),
+        dishId: intParam(req.params.itemId),
+        ...(query.expectedUpdatedAt === undefined
+          ? {}
+          : { expectedUpdatedAt: query.expectedUpdatedAt }),
+      });
+      res.json(order);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post("/orders/:orderId/reorder", async (req, res, next) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const order = await reorderDeliveredOrder({
+        ...body,
+        sourceOrderId: intParam(req.params.orderId),
+      });
+      res.status(201).json(order);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get("/orders/:orderId/items", async (req, res, next) => {
+    try {
+      const result = await getOrderItems({
+        orderId: intParam(req.params.orderId),
+      });
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get(
+    "/customers/:customerId/delivered-orders",
+    async (req, res, next) => {
+      try {
+        const query = req.query as Record<string, string>;
+        const orders = await listDeliveredOrdersForReorder({
+          customerId: intParam(req.params.customerId),
+          ...(query.limit === undefined ? {} : { limit: Number(query.limit) }),
+          ...(query.offset === undefined
+            ? {}
+            : { offset: Number(query.offset) }),
+        });
+        res.json(orders);
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.get("/analytics/customer-retention", async (req, res, next) => {
+    try {
+      const query = req.query as Record<string, string>;
+      const rows = await getCustomerRetention({
+        ...(query.from === undefined ? {} : { from: query.from }),
+        ...(query.to === undefined ? {} : { to: query.to }),
+      });
       res.json(rows);
     } catch (error) {
       next(error);
