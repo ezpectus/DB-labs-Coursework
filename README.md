@@ -27,7 +27,7 @@ Vitest + Docker Compose**.
   COD-замовлень, refund, видалення застарілих pending, запити оплат,
   аналітика середнього чека Q5.
 - **M7** — повторне замовлення, update/delete позицій з optimistic
-  locking, retention-аналітика Q6 (сервісний шар, HTTP-проводка в роботі).
+  locking, retention-аналітика Q6 — повний цикл із HTTP-ендпоінтами.
 
 HTTP API працює: REST endpoints + Swagger UI на `/docs` поверх сервісного
 шару. Unit + integration тести зелені на ізольованій `fooddelivery_test`
