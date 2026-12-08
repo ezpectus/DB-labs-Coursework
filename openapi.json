@@ -15,25 +15,10 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": ["customerId", "restaurantId", "deliveryAddress", "paymentMethod", "items"],
-                "properties": {
-                  "customerId": { "type": "integer" },
-                  "restaurantId": { "type": "integer" },
-                  "deliveryAddress": { "type": "string" },
-                  "paymentMethod": { "type": "string", "enum": ["cash", "card"] },
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "required": ["dishId", "quantity"],
-                      "properties": {
-                        "dishId": { "type": "integer" },
-                        "quantity": { "type": "integer", "minimum": 1 }
-                      }
-                    }
-                  }
-                }
+                "allOf": [
+                  { "$ref": "#/components/schemas/CheckoutDetails" },
+                  { "type": "object", "required": ["customerId"], "properties": { "customerId": { "type": "integer", "minimum": 1 } } }
+                ]
               }
             }
           }
@@ -320,6 +305,136 @@
         }
       }
     },
+    "/customers/first-order": {
+      "post": {
+        "summary": "Create a customer and place their first order",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object", "required": ["customer", "firstOrder"],
+                "properties": {
+                  "customer": {
+                    "type": "object", "required": ["fullName", "email"],
+                    "properties": {
+                      "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "email": { "type": "string", "format": "email", "maxLength": 255 },
+                      "phone": { "$ref": "#/components/schemas/Phone" }
+                    }
+                  },
+                  "firstOrder": { "$ref": "#/components/schemas/CheckoutDetails" }
+                }
+              },
+              "example": {
+                "customer": { "fullName": "Ірина Лис", "email": "iryna@example.test" },
+                "firstOrder": {
+                  "restaurantId": 1, "deliveryAddress": "Садова, 8", "paymentMethod": "card",
+                  "items": [{ "dishId": 1, "quantity": 2 }, { "dishId": 2, "quantity": 1 }]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "New customer and first order with line items and a pending payment for card orders" },
+          "400": { "description": "Invalid customer or first-order details" },
+          "404": { "description": "RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
+          "409": { "description": "EMAIL_ALREADY_EXISTS / INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+        }
+      }
+    },
+    "/customers/{customerId}/contact": {
+      "patch": {
+        "summary": "Change a customer's phone number",
+        "parameters": [{ "$ref": "#/components/parameters/CustomerId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object", "required": ["expectedPhone", "phone"],
+                "properties": {
+                  "expectedPhone": { "type": "string", "nullable": true, "maxLength": 40 },
+                  "phone": { "$ref": "#/components/schemas/Phone" }
+                }
+              },
+              "example": { "expectedPhone": null, "phone": "+380501112233" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Return customer ID and new phone number" },
+          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_PHONE / UNCHANGED_PHONE" },
+          "404": { "description": "CUSTOMER_NOT_FOUND" },
+          "409": { "description": "STALE_CUSTOMER_CONTACT" }
+        }
+      }
+    },
+    "/orders/{orderId}": {
+      "delete": {
+        "summary": "Delete a cancelled, unpaid order and return its items to stock",
+        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }],
+        "responses": {
+          "200": { "description": "Order deleted and items returned to stock" },
+          "400": { "description": "INVALID_ORDER_ID" },
+          "404": { "description": "ORDER_NOT_FOUND" },
+          "409": { "description": "ORDER_NOT_CANCELLED / ORDER_PAYMENT_PROTECTED" }
+        }
+      }
+    },
+    "/customers/active": {
+      "get": {
+        "summary": "All active customers who registered on the specified UTC day",
+        "parameters": [{ "name": "date", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }],
+        "responses": {
+          "200": { "description": "Active customers in order of registration" },
+          "400": { "description": "INVALID_DATE" }
+        }
+      }
+    },
+    "/customers/{customerId}/restaurants/{restaurantId}/orders": {
+      "get": {
+        "summary": "List a customer's orders at one restaurant with their payment status",
+        "parameters": [
+          { "$ref": "#/components/parameters/CustomerId" },
+          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "Orders on this page, total number of matching orders, page number and page size" },
+          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_RESTAURANT_ID / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/analytics/customer-ltv": {
+      "get": {
+        "summary": "Q4. Gross value of delivered orders for each customer",
+        "responses": {
+          "200": {
+            "description": "In UAH, largest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object", "required": ["customerId", "fullName", "deliveredOrders", "ltv", "tier"],
+                    "properties": {
+                      "customerId": { "type": "integer" },
+                      "fullName": { "type": "string" },
+                      "deliveredOrders": { "type": "integer", "minimum": 0 },
+                      "ltv": { "type": "string", "example": "499.99" },
+                      "tier": { "type": "string", "enum": ["new", "regular", "vip"] }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/analytics/customer-retention": {
       "get": {
         "summary": "Q6 — monthly delivered-order customer retention cohorts and average days to second order",
@@ -330,6 +445,33 @@
         "responses": {
           "200": { "description": "Monthly retention cohorts ordered chronologically" },
           "400": { "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "CustomerId": { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+    },
+    "schemas": {
+      "Phone": { "type": "string", "nullable": true, "minLength": 1, "maxLength": 40 },
+      "CheckoutDetails": {
+        "type": "object",
+        "required": ["restaurantId", "deliveryAddress", "paymentMethod", "items"],
+        "properties": {
+          "restaurantId": { "type": "integer", "minimum": 1 },
+          "deliveryAddress": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "paymentMethod": { "type": "string", "enum": ["cash", "card"] },
+          "items": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["dishId", "quantity"],
+              "properties": {
+                "dishId": { "type": "integer", "minimum": 1 },
+                "quantity": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
         }
       }
     }

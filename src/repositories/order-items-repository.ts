@@ -43,8 +43,8 @@ export function lockOrderForUpdate(
   tx: Prisma.TransactionClient,
   orderId: number,
 ) {
-  return tx.$queryRaw<Array<{ id: number }>>(
-    Prisma.sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`,
+  return tx.$queryRaw<Array<{ id: number; status: string }>>(
+    Prisma.sql`SELECT id, status FROM orders WHERE id = ${orderId} FOR UPDATE`,
   );
 }
 
