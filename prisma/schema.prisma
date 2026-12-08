@@ -1,0 +1,120 @@
+// Owner: Denys Stepanenko (@ezpectus)
+// Files: prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id        Int       @id @default(autoincrement())
+  fullName  String    @map("full_name") @db.VarChar(120)
+  email     String    @unique @db.VarChar(255)
+  phone     String?   @db.VarChar(40)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  orders    Order[]
+
+  @@map("customers")
+}
+
+model Restaurant {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(120)
+  city        String   @db.VarChar(100)
+  cuisineType String?  @map("cuisine_type") @db.VarChar(50)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  dishes      Dish[]
+  orders      Order[]
+
+  @@map("restaurants")
+}
+
+model DishCategory {
+  id     Int    @id @default(autoincrement())
+  name   String @unique @db.VarChar(50)
+  dishes Dish[]
+
+  @@map("dish_categories")
+}
+
+model Dish {
+  id           Int           @id @default(autoincrement())
+  restaurantId Int           @map("restaurant_id")
+  categoryId   Int?          @map("category_id")
+  name         String        @db.VarChar(120)
+  price        Decimal       @db.Decimal(10, 2)
+  stockCount   Int           @default(0) @map("stock_count")
+  isAvailable  Boolean       @default(true) @map("is_available")
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  category     DishCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems   OrderItem[]
+
+  @@index([restaurantId], map: "dishes_restaurant_idx")
+  @@index([categoryId], map: "dishes_category_idx")
+  @@map("dishes")
+}
+
+model Courier {
+  id          Int     @id @default(autoincrement())
+  fullName    String  @map("full_name") @db.VarChar(120)
+  phone       String  @unique @db.VarChar(20)
+  vehicleType String  @map("vehicle_type") @db.VarChar(20)
+  isActive    Boolean @default(true) @map("is_active")
+  orders      Order[]
+
+  @@map("couriers")
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  customerId      Int         @map("customer_id")
+  restaurantId    Int         @map("restaurant_id")
+  courierId       Int?        @map("courier_id")
+  status          String      @default("created") @db.VarChar(20)
+  paymentMethod   String      @map("payment_method") @db.VarChar(20)
+  totalAmount     Decimal     @map("total_amount") @db.Decimal(10, 2)
+  deliveryAddress String      @map("delivery_address") @db.VarChar(255)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer        Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  restaurant      Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  courier         Courier?    @relation(fields: [courierId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+  payment         Payment?
+
+  @@index([customerId, createdAt], map: "orders_customer_created_idx")
+  @@index([restaurantId], map: "orders_restaurant_idx")
+  @@index([courierId], map: "orders_courier_idx")
+  @@index([status], map: "orders_status_idx")
+  @@map("orders")
+}
+
+model OrderItem {
+  orderId   Int      @map("order_id")
+  dishId    Int      @map("dish_id")
+  quantity  Int
+  unitPrice Decimal  @map("unit_price") @db.Decimal(10, 2)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@id([orderId, dishId])
+  @@index([dishId], map: "order_items_dish_idx")
+  @@map("order_items")
+}
+
+model Payment {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @unique @map("order_id")
+  amount    Decimal  @db.Decimal(10, 2)
+  method    String   @db.VarChar(20)
+  status    String   @default("pending") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@map("payments")
+}

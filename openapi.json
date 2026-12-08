@@ -1,0 +1,337 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FoodDelivery API",
+    "version": "0.1.0",
+    "description": "KPI databases coursework — food delivery backend. Base layer: checkout, courier assignment, customer soft-delete, menu, order history, revenue analytics. Payment endpoints (M5 package) implemented by @konkusandrey-gif; their OpenAPI documentation written by the team lead as integration help."
+  },
+  "servers": [{ "url": "http://localhost:3000/api" }],
+  "paths": {
+    "/orders": {
+      "post": {
+        "summary": "Checkout — create a multi-item order in one transaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customerId", "restaurantId", "deliveryAddress", "paymentMethod", "items"],
+                "properties": {
+                  "customerId": { "type": "integer" },
+                  "restaurantId": { "type": "integer" },
+                  "deliveryAddress": { "type": "string" },
+                  "paymentMethod": { "type": "string", "enum": ["cash", "card"] },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["dishId", "quantity"],
+                      "properties": {
+                        "dishId": { "type": "integer" },
+                        "quantity": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Order created with items; card orders carry a pending payment" },
+          "400": { "description": "Invalid input (INVALID_* error code)" },
+          "404": { "description": "CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
+          "409": { "description": "INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+        }
+      }
+    },
+    "/orders/{orderId}/courier": {
+      "post": {
+        "summary": "Assign a courier — race-safe conditional update",
+        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["courierId"],
+                "properties": { "courierId": { "type": "integer" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Courier assigned" },
+          "404": { "description": "ORDER_NOT_FOUND / COURIER_NOT_FOUND" },
+          "409": { "description": "ORDER_ALREADY_ASSIGNED" }
+        }
+      }
+    },
+    "/customers/{customerId}": {
+      "delete": {
+        "summary": "Soft-delete a customer — order history is preserved",
+        "parameters": [{ "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Customer soft-deleted" },
+          "404": { "description": "CUSTOMER_NOT_FOUND" },
+          "409": { "description": "CUSTOMER_ALREADY_DELETED" }
+        }
+      }
+    },
+    "/customers/{customerId}/orders": {
+      "get": {
+        "summary": "Paginated order history, newest first",
+        "parameters": [
+          { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Page of orders with total count" },
+          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/restaurants/{restaurantId}/menu": {
+      "get": {
+        "summary": "Restaurant menu with categories, available dishes only",
+        "parameters": [
+          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Menu dishes with joined category names" },
+          "404": { "description": "RESTAURANT_NOT_FOUND" }
+        }
+      }
+    },
+    "/payments/cod/batch-settle": {
+      "post": {
+        "summary": "Batch-settle delivered COD orders — atomic, all-or-nothing",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["orderIds"],
+                "properties": {
+                  "orderIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "integer", "minimum": 1 }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Paid cash payments created for every order in the batch" },
+          "400": { "description": "INVALID_ORDER_IDS / INVALID_ORDER_ID / DUPLICATE_ORDER_ID" },
+          "404": { "description": "ORDER_NOT_FOUND — some order id does not exist" },
+          "409": { "description": "ORDER_NOT_CASH / ORDER_NOT_DELIVERED / PAYMENT_ALREADY_EXISTS — whole batch rolls back" }
+        }
+      }
+    },
+    "/payments/{paymentId}/refund": {
+      "post": {
+        "summary": "Refund a paid payment — race-safe conditional update",
+        "parameters": [{ "name": "paymentId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Payment marked refunded" },
+          "404": { "description": "PAYMENT_NOT_FOUND" },
+          "409": { "description": "PAYMENT_ALREADY_REFUNDED / PAYMENT_NOT_PAID — concurrent refund loses" }
+        }
+      }
+    },
+    "/payments/{paymentId}": {
+      "delete": {
+        "summary": "Delete a stale pending payment — cancelled order or older than the threshold",
+        "parameters": [
+          { "name": "paymentId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "olderThanMinutes", "in": "query", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Pending payment hard-deleted" },
+          "400": { "description": "INVALID_PAYMENT_ID / INVALID_OLDER_THAN_MINUTES" },
+          "404": { "description": "PAYMENT_NOT_FOUND" },
+          "409": { "description": "PAYMENT_NOT_PENDING / PAYMENT_NOT_STALE" }
+        }
+      }
+    },
+    "/payments": {
+      "get": {
+        "summary": "Paginated payments, filterable by method and status",
+        "parameters": [
+          { "name": "method", "in": "query", "schema": { "type": "string", "enum": ["cash", "card"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Page of payments with total count" },
+          "400": { "description": "INVALID_PAYMENT_METHOD / INVALID_PAYMENT_STATUS / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/orders/payment-status": {
+      "get": {
+        "summary": "Paginated orders joined with payment status, filterable by period",
+        "parameters": [
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "paymentStatus", "in": "query", "schema": { "type": "string", "enum": ["pending", "paid", "failed", "refunded", "unpaid"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Page of orders with payment status (unpaid when no payment row exists)" },
+          "400": { "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE / INVALID_PAYMENT_STATUS / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/analytics/monthly-revenue": {
+      "get": {
+        "summary": "Q1 — monthly revenue per restaurant, delivered orders only",
+        "responses": {
+          "200": { "description": "Rows grouped by restaurant and month, newest month first" }
+        }
+      }
+    },
+    "/analytics/average-check": {
+      "get": {
+        "summary": "Q5 — average check per restaurant and month, with overall restaurant average via window function",
+        "responses": {
+          "200": { "description": "Rows grouped by restaurant and month with rounded average check" }
+        }
+      }
+    },
+    "/orders/{orderId}/items": {
+      "get": {
+        "summary": "List line items of a specific order with dish details and line totals",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Order summary and line items" },
+          "400": { "description": "INVALID_ORDER_ID" },
+          "404": { "description": "ORDER_NOT_FOUND" }
+        }
+      },
+      "put": {
+        "summary": "Update items of a created order — atomic stock sync and updated_at optimistic lock",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["expectedUpdatedAt", "items"],
+                "properties": {
+                  "expectedUpdatedAt": { "type": "string", "format": "date-time" },
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["dishId", "quantity"],
+                      "properties": {
+                        "dishId": { "type": "integer" },
+                        "quantity": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Order items updated, stock and total recalculated" },
+          "400": { "description": "INVALID_ORDER_ID / INVALID_EXPECTED_UPDATED_AT / INVALID_ITEMS / DUPLICATE_DISH" },
+          "404": { "description": "ORDER_NOT_FOUND / DISH_NOT_FOUND" },
+          "409": { "description": "ORDER_NOT_EDITABLE / ORDER_ALREADY_PAID / STALE_ORDER_UPDATE / INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+        }
+      }
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "delete": {
+        "summary": "Delete one line item (dishId) from an unpaid created order and restore stock",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "itemId", "in": "path", "required": true, "schema": { "type": "integer" }, "description": "Dish ID of the line item" },
+          { "name": "expectedUpdatedAt", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": { "description": "Line item removed, stock restored, total recalculated" },
+          "400": { "description": "INVALID_ORDER_ID / INVALID_DISH_ID / INVALID_EXPECTED_UPDATED_AT" },
+          "404": { "description": "ORDER_NOT_FOUND / ORDER_ITEM_NOT_FOUND" },
+          "409": { "description": "ORDER_NOT_EDITABLE / ORDER_ALREADY_PAID / LAST_ORDER_ITEM_FORBIDDEN / STALE_ORDER_UPDATE" }
+        }
+      }
+    },
+    "/orders/{orderId}/reorder": {
+      "post": {
+        "summary": "Reorder a delivered order using current dish prices and stock check",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customerId"],
+                "properties": {
+                  "customerId": { "type": "integer" },
+                  "deliveryAddress": { "type": "string" },
+                  "paymentMethod": { "type": "string", "enum": ["cash", "card"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "New order created from delivered order items" },
+          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_ORDER_ID / INVALID_DELIVERY_ADDRESS / INVALID_PAYMENT_METHOD" },
+          "404": { "description": "ORDER_NOT_FOUND / CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
+          "409": { "description": "ORDER_NOT_DELIVERED / ORDER_HAS_NO_ITEMS / INSUFFICIENT_STOCK / DISH_UNAVAILABLE" }
+        }
+      }
+    },
+    "/customers/{customerId}/delivered-orders": {
+      "get": {
+        "summary": "List customer delivered orders for reorder, newest first",
+        "parameters": [
+          { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10, "maximum": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0, "minimum": 0 } }
+        ],
+        "responses": {
+          "200": { "description": "Delivered orders with restaurant and item details" },
+          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_LIMIT / INVALID_OFFSET" }
+        }
+      }
+    },
+    "/analytics/customer-retention": {
+      "get": {
+        "summary": "Q6 — monthly delivered-order customer retention cohorts and average days to second order",
+        "parameters": [
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": { "description": "Monthly retention cohorts ordered chronologically" },
+          "400": { "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE" }
+        }
+      }
+    }
+  }
+}

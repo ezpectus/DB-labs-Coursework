@@ -27,10 +27,9 @@ docs/ideas.md
 # ПРИВАТНЕ: внутрішній мастер-файл (стан, план, приватні ресурси)
 docs/internal.md
 
-# ПРИВАТНЕ: детальні розбори 5 проєктів (стек/БД/бек/фронт/дизайн)
+# ПРИВАТНЕ: внутрішній design reference обраного FoodDelivery домену
 docs/internals/
 
 # OS junk
 .DS_Store
 Thumbs.db
-

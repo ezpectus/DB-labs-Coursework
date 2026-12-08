@@ -1,54 +1,113 @@
-# Курсова робота з дисципліни «Бази даних»
+# Miska — курсова робота з дисципліни «Бази даних»
 
-> Статус: **етап вибору предметної області** — домен ще не обраний,
-> варіанти обговорюються всередині команди.
+Backend-система доставки їжі: ресторани, меню, замовлення, платежі,
+доставка та аналітичні SQL-запити. Backend-only — REST API, без
+customer-facing frontend. Ціна страви в позиції замовлення зберігається
+як snapshot на момент покупки.
 
-## Про проєкт
+## Стек і чому
 
-Backend-додаток з реляційною базою даних PostgreSQL: нормалізована схема
-(3НФ), транзакційні сценарії створення/оновлення/видалення, аналітичні
-SQL-запити, інтеграційні тести, Docker Compose.
+Стек заданий викладачем: **TypeScript + Prisma 6 + PostgreSQL 17 +
+Vitest + Docker Compose**.
 
-Предметна область — *буде обрана командою*.
+- **PostgreSQL** — предмет курсу: схема, транзакції, констрейнти, аналітичний SQL
+- **Prisma** — схема БД і міграції як код, типізований доступ, explicit `$transaction`
+- **TypeScript** — типізований backend (service layer із транзакційними сценаріями)
+- **Vitest** — unit-тести логіки та integration-тести проти реальної БД
+- **Docker Compose** — локальне середовище postgres + app
 
-## Команда
+## Поточний стан
 
-| Учасник | GitHub | Зона відповідальності |
-|---------|--------|----------------------|
-| Степаненко Денис (ІМ-051) | [ezpectus](https://github.com/ezpectus) | — (розподіл після вибору домену) |
-| — | — | — |
-| — | — | — |
-| — | — | — |
-| — | — | — |
+У спільній інтеграційній гілці `feat-dev` змерджено три пакети з семи:
 
-> Склад 5-6 осіб — за методичкою понад 4 узгоджується з лектором.
+- **M1** — checkout-транзакція зі списанням stock і повним rollback,
+  race-safe призначення кур'єра, soft-delete клієнта, меню, пагінована
+  історія замовлень, аналітика доходу Q1.
+- **M5** — життєвий цикл платежів: batch settlement готівкових
+  COD-замовлень, refund, видалення застарілих pending, запити оплат,
+  аналітика середнього чека Q5.
+- **M7** — повторне замовлення, update/delete позицій з optimistic
+  locking, retention-аналітика Q6 — повний цикл із HTTP-ендпоінтами.
 
-## Технологічний стек
+HTTP API працює: REST endpoints + Swagger UI на `/docs` поверх сервісного
+шару. Unit + integration тести зелені на ізольованій `fooddelivery_test`
+БД (файли тестів запускаються послідовно). Контракти базового шару —
+[`docs/m1-checkout.md`](docs/m1-checkout.md).
 
-- **PostgreSQL 17** — база даних
-- **TypeScript + Prisma** — мова та ORM
-- **Docker Compose** — контейнеризація
-- **Vitest** — інтеграційні тести
+## Що буде далі
+
+За методичкою на кожного учасника: 1 create + 1 update + 1 delete +
+2 select + 1 analytic query. Розподіл по пакетах M1-M7, стан виконання
+й відкриті пункти — на дошці [`docs/task-board.md`](docs/task-board.md).
+
+Цільовий демо-шлях: Swagger UI для інтерактивних REST-викликів,
+Postman для повторюваних і конкурентних запитів, pgAdmin для перевірки
+стану БД та аналітичного SQL.
+
+## Як тестуємо
+
+```bash
+npm ci
+npm run typecheck      # типи
+npm run test:unit      # unit-тести без БД
+npm run build          # компіляція
+```
+
+Для integration-тестів потрібна ізольована PostgreSQL база з іменем,
+що закінчується на `_test`. Найшвидше підняти її в Docker:
+
+```bash
+docker compose up -d   # PostgreSQL 17 + API: усе піднімається однією командою
+```
+
+API одразу на `http://localhost:3000/api` (Swagger UI — `/docs`), міграції
+накатуються автоматично при старті контейнера. Для локальної розробки поза
+docker:
+
+```bash
+cp .env.example .env   # обидва URL уже вказують на контейнер
+npm ci
+npm run db:test:migrate
+npm test               # unit + integration на fooddelivery_test, усі зелені
+npm start              # API з хоста, якщо потрібен hot-reload
+```
+
+Запуск API локально:
+
+```bash
+npm start            # http://localhost:3000/api, Swagger UI на /docs
+```
+
+Integration tests виконуються послідовно на спільній тестовій БД
+(`fileParallelism: false` у `vitest.config.mts`) — паралельний запуск
+дає перехресне забруднення фікстур.
+
+Integration tests для всіх DB-операцій, результатів аналітики, помилок
+і rollback — вимога методички. Тести, що не запускались, не вважаються
+пройденими.
+
+## Склад команди
+
+| Учасник | GitHub-профіль |
+|---------|----------------|
+| Степаненко Денис (ІМ-051), тимлід | [@ezpectus](https://github.com/ezpectus) |
+| kqbhopperR1 | [@2YGitLeader](https://github.com/2YGitLeader) |
+| Oleksii | [@Jutsu78](https://github.com/Jutsu78) |
+| Kyrylo | [@kirgafan](https://github.com/kirgafan) |
+| Andrey Konkus | [@konkusandrey-gif](https://github.com/konkusandrey-gif) |
+| Oleksandr-C-S | [@Oleksandr-C-S](https://github.com/Oleksandr-C-S) |
+| sanyalovemoney | [@sanyalovemoney](https://github.com/sanyalovemoney) |
 
 ## Документація
 
-| Файл | Що це |
-|------|-------|
+| Файл | Що читати |
+|------|-----------|
 | [`docs/requirements.md`](docs/requirements.md) | Офіційні вимоги курсу (методичка) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Як працює команда: гілки, комміти, PR, міграції |
-| [`docs/canons.md`](docs/canons.md) | Внутрішні канони команди: схема, SQL, git, захист |
-| `docs/schema.md` | *(буде)* Схема БД: ERD, таблиці, рішення дизайну |
-| `docs/queries.md` | *(буде)* Аналітичні запити з поясненнями |
-| `CONTRIBUTIONS.md` | *(буде)* Внески учасників |
+| [`docs/canons.md`](docs/canons.md) | Правила проєкту для схеми БД та SQL |
+| [`docs/task-board.md`](docs/task-board.md) | Дошка задач M1-M7 з чекбоксами й станом |
+| [`docs/team-work-plan.md`](docs/team-work-plan.md) | Пакети, власники та графік |
+| [`docs/m1-checkout.md`](docs/m1-checkout.md) | Контракт checkout-транзакції |
+| [`docs/labs-mapping.md`](docs/labs-mapping.md) | Як концепції лабораторних 1-6 застосовані в курсовій |
 
-## Наступні кроки
-
-1. Вибрати домен усім складом
-2. Узгодити склад команди (5-6 осіб) з лектором
-3. Схема: ER → `schema.prisma` → міграція → seed
-4. Розподіл сценаріїв по учасниках + паралельна розробка
-5. Тести, документація, репетиція захисту
-
-## Термін здачі
-
-**До кінця залікового тижня** (за методичкою).
+Повний демо-сценарій: [docs/demo.md](docs/demo.md).
