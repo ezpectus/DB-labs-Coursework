@@ -1,6 +1,6 @@
 # Miska — спільна дошка задач
 
-> Станом на 07.12.2026: M1, M5 і M7 змерджені в `feat-dev` з зеленими
+> Станом на 08.12.2026: M1, M5 і M7 змерджені в `feat-dev` з зеленими
 > integration-тестами, M2/M3/M4/M6 роздані власникам і в роботі.
 > Галочка = зроблено. Графік і ширший опис — у
 > [`team-work-plan.md`](team-work-plan.md).
@@ -8,7 +8,6 @@
 ## Спільне перед стартом
 
 - [ ] Лектор погодив команду з 7.
-- [ ] Кожен підтвердив свій пакет.
 - [x] Міграція схеми: `couriers`, `dish_categories`, `restaurants.cuisine_type`,
       `orders.updated_at` (+ `customers.deleted_at`, `dishes.category_id`).
       Застосована на `_test` БД, перевірена integration-тестами.
@@ -19,7 +18,8 @@
 ## Хто кого чекає
 
 Після міграції схеми (06.12) всі пакети розблоковані, завдання M2/M3/M4/M6
-роздані власникам 06.12. Організаційні залежності:
+роздані власникам 06.12. Є три місця, де треба домовитись між
+собою ще перед кодом:
 
 - **M2 і M6** — мають домовитись між собою про межі menu/dishes ПЕРЕД
   стартом коду: M6 володіє категоріями й життєвим циклом страв, M2 —
@@ -33,9 +33,8 @@
 ## M1 — [@ezpectus](https://github.com/ezpectus) — Денис, тимлід
 
 M1.1, M1.5 і M1.6 зроблені й перевірені: PostgreSQL 17 у Docker-контейнері
-на робочій машині, 16/16 тестів PASS (8 unit + 8 integration).
+на робочій машині, тести зелені.
 
-- [ ] M1.0 — погодити повний пакет з командою.
 - [x] M1.1a — checkout-транзакція + success test.
 - [x] M1.1b — rollback-тест на нестачу stock.
 - [x] M1.1c — integration-тести на `_test` БД.
@@ -48,9 +47,8 @@ M1.1, M1.5 і M1.6 зроблені й перевірені: PostgreSQL 17 у Do
 
 ## M2 — [@2YGitLeader](https://github.com/2YGitLeader) — kqbhopperR1
 
-Чекає міграцію схеми (`cuisine`, `dish_categories`).
-
-- [ ] Підтвердити пакет і погодити межі restaurant/menu/dishes з M6.
+Міграція вже в базі, можна стартувати. Першим ділом — домовитись
+з M6 про межі restaurant/menu/dishes, хто за що відповідає.
 - [ ] Створити restaurant і стартове menu в транзакції; поганий FK
       відкочує весь batch.
 - [ ] Profile update з очікуваним старим значенням + конкурентний update.
@@ -62,9 +60,8 @@ M1.1, M1.5 і M1.6 зроблені й перевірені: PostgreSQL 17 у Do
 
 ## M3 — [@Jutsu78](https://github.com/Jutsu78) — Oleksii
 
-Чекає міграцію схеми (`couriers`).
-
-- [ ] Підтвердити пакет і погодити order status transitions з M1.
+Міграція вже в базі, можна стартувати. Перший крок — разом з тімлідом
+придумати ланцюжок статусів замовлення, бо зараз там вільний varchar.
 - [ ] Batch onboarding/dispatch кур'єрів в одній транзакції; невалідний
       запис відкочує batch.
 - [ ] Status transition з перевіркою попереднього стану + concurrency-тест.
@@ -80,7 +77,6 @@ M1.1, M1.5 і M1.6 зроблені й перевірені: PostgreSQL 17 у Do
 Може починати: всі потрібні таблиці вже є. Використовує checkout-контракт
 M1, не дублює checkout-логіку.
 
-- [ ] Підтвердити пакет.
 - [ ] Customer + first order з кількома items в одній транзакції;
       duplicate email або нестача stock не лишають часткових записів.
 - [ ] Customer contact update з expected old value + race-тест.
@@ -97,7 +93,6 @@ M1, не дублює checkout-логіку.
 увесь сьюїт 80/80. Дизайн-рішення: payment для cash-замовлень створюється
 при settlement, не при checkout.
 
-- [x] Підтвердити пакет і погодити payment methods/statuses з M1.
 - [x] Batch settlement delivered COD-orders в транзакції;
       duplicate/невалідний order відкочує весь batch.
 - [x] Refund лише з paid у refunded; повторний конкурентний refund
@@ -113,9 +108,8 @@ M1, не дублює checkout-логіку.
 
 ## M6 — [@Oleksandr-C-S](https://github.com/Oleksandr-C-S)
 
-Чекає міграцію схеми (`dish_categories` — це його основний create-сценарій).
-
-- [ ] Підтвердити пакет і погодити межі categories/dishes з M2.
+Міграція вже в базі, можна стартувати. Межі categories/dishes з M2 —
+домовитись перед кодом, інакше в четвер буде merge-пекло.
 - [ ] Створити category і щонайменше дві dishes в транзакції;
       invalid price/FK відкочує всю групу.
 - [ ] Price/stock update з expected old value; не переписувати історичний
@@ -129,10 +123,9 @@ M1, не дублює checkout-логіку.
 
 ## M7 — [@sanyalovemoney](https://github.com/sanyalovemoney)
 
-Майже все можна вже зараз; concurrency-тест чекає `orders.updated_at`.
-Використовує checkout/stock контракт M1.
+Пакет здано повністю й змерджено в `feat-dev` (07.12): сервіси, тести
+й HTTP wiring у Swagger. Використовує checkout/stock контракт M1.
 
-- [x] Підтвердити M7 та використовувати погоджений M1 checkout/stock contract.
 - [x] Зробити reorder delivered order із актуальними цінами та новою
       перевіркою stock; нестача stock відкочує всю операцію.
 - [x] Реалізувати update items лише для `created` order; атомарно
