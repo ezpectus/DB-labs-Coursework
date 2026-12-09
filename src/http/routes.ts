@@ -1,6 +1,7 @@
 // Owner: Denys Stepanenko (@ezpectus)
 // Files: src/http/routes.ts
 import { Router } from "express";
+import { buildCatalogRouter } from "./catalog-routes";
 import { checkoutOrder } from "../services/checkout-service";
 import { assignCourier } from "../services/courier-service";
 import { deleteCustomer } from "../services/customer-service";
@@ -266,6 +267,8 @@ export function buildRouter(): Router {
       next(error);
     }
   });
+
+  router.use(buildCatalogRouter());
 
   return router;
 }

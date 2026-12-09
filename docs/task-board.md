@@ -110,13 +110,13 @@ M1, не дублює checkout-логіку.
 
 Міграція вже в базі, можна стартувати. Межі categories/dishes з M2 —
 домовитись перед кодом, інакше в четвер буде merge-пекло.
-- [ ] Створити category і щонайменше дві dishes в транзакції;
+- [x] Створити category і щонайменше дві dishes в транзакції;
       invalid price/FK відкочує всю групу.
-- [ ] Price/stock update з expected old value; не переписувати історичний
+- [x] Price/stock update з expected old value; не переписувати історичний
       `order_items.unit_price`.
-- [ ] Деактивувати dish без hard-delete історичних order items.
-- [ ] SELECT пошуку dishes за назвою.
-- [ ] SELECT меню за категорією з pagination.
+- [x] Деактивувати dish без hard-delete історичних order items.
+- [x] SELECT пошуку dishes за назвою.
+- [x] SELECT меню за категорією з pagination.
 - [ ] Q7: stock-out risk за delivered sales останніх 30 днів проти поточного
       stock, із перевіркою результату.
 - [ ] PR зі success/failure/rollback/race tests; review і hash.
