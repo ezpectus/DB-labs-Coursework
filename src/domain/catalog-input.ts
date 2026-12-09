@@ -1,4 +1,5 @@
 // Owner: Chakun Oleksandr
+// Files: src/domain/catalog-input.ts
 import { AppError } from "./app-error";
 
 function object(value: unknown): Record<string, unknown> {

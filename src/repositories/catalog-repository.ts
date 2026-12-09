@@ -1,4 +1,5 @@
 // Owner: Chakun Oleksandr
+// Files: src/repositories/catalog-repository.ts
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type { CategoryMenuInput, CreateCatalogInput, UpdateDishInput } from "../domain/catalog-input";
 
