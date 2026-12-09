@@ -117,9 +117,10 @@ M1, не дублює checkout-логіку.
 - [x] Деактивувати dish без hard-delete історичних order items.
 - [x] SELECT пошуку dishes за назвою.
 - [x] SELECT меню за категорією з pagination.
-- [ ] Q7: stock-out risk за delivered sales останніх 30 днів проти поточного
+- [x] Q7: stock-out risk за delivered sales останніх 30 днів проти поточного
       stock, із перевіркою результату.
-- [ ] PR зі success/failure/rollback/race tests; review і hash.
+- [x] PR зі success/failure/rollback/race tests; review і hash
+      (`e46dbcd`..`1426400`; race-фікс інтеграції `4feb4cf`).
 
 ## M7 — [@sanyalovemoney](https://github.com/sanyalovemoney)
 
