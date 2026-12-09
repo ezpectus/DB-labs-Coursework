@@ -49,12 +49,14 @@ export async function updateDishPriceAndStock(value: unknown, db: PrismaClient =
 
 export async function deactivateDish(value: unknown, db: PrismaClient = prisma) {
   const { dishId } = parseDishIdInput(value);
-  return db.$transaction(async (tx) => {
-    await catalog.deactivateDishAtomic(tx, dishId);
-    const dish = await catalog.findDish(tx, dishId);
-    if (!dish) throw new AppError("DISH_NOT_FOUND", 404);
-    return dish;
-  });
+  // helper: Denys Stepanenko (@ezpectus) — та сама інтеграційна правка,
+  // що в updateDishPriceAndStock (див. коментар нижче): деактивація —
+  // одиночний conditional UPDATE, tx-обгортка нічого не атомить, але
+  // під конкуренцією дає той самий серійний ~2с старт і зайві P2028.
+  await catalog.deactivateDishAtomic(db, dishId);
+  const dish = await catalog.findDish(db, dishId);
+  if (!dish) throw new AppError("DISH_NOT_FOUND", 404);
+  return dish;
 }
 
 export async function findDishesByName(value: unknown, db: PrismaClient = prisma) {
