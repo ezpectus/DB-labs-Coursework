@@ -1,4 +1,4 @@
-//// Owner: Chakun Oleksandr
+// Owner: Chakun Oleksandr
 import { AppError } from "./app-error";
 
 function object(value: unknown): Record<string, unknown> {
