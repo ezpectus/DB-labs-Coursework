@@ -7,6 +7,305 @@
   },
   "servers": [{ "url": "http://localhost:3000/api" }],
   "paths": {
+    "/categories/batch": {
+      "post": {
+        "tags": [
+          "M6 Catalog"
+        ],
+        "summary": "Create category and at least two dishes atomically",
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Entity not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "categoryName",
+                  "dishes"
+                ],
+                "properties": {
+                  "categoryName": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "dishes": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "restaurantId",
+                        "name",
+                        "price",
+                        "stockCount"
+                      ],
+                      "properties": {
+                        "restaurantId": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 120
+                        },
+                        "price": {
+                          "type": "string",
+                          "pattern": "^\\d{1,8}(\\.\\d{1,2})?$",
+                          "example": "150.00"
+                        },
+                        "stockCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2147483647
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dishes/{dishId}/price-stock": {
+      "patch": {
+        "tags": [
+          "M6 Catalog"
+        ],
+        "summary": "Update price and stock with expected old values",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Entity not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "parameters": [
+          {
+            "name": "dishId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "expectedPrice",
+                  "expectedStockCount",
+                  "price",
+                  "stockCount"
+                ],
+                "properties": {
+                  "expectedPrice": {
+                    "type": "string",
+                    "pattern": "^\\d{1,8}(\\.\\d{1,2})?$",
+                    "example": "150.00"
+                  },
+                  "expectedStockCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "price": {
+                    "type": "string",
+                    "pattern": "^\\d{1,8}(\\.\\d{1,2})?$",
+                    "example": "150.00"
+                  },
+                  "stockCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dishes/{dishId}": {
+      "delete": {
+        "tags": [
+          "M6 Catalog"
+        ],
+        "summary": "Deactivate dish without deleting historical order items",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Entity not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "parameters": [
+          {
+            "name": "dishId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/dishes/search": {
+      "get": {
+        "tags": [
+          "M6 Catalog"
+        ],
+        "summary": "Search available dishes by name",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Entity not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/categories/{categoryId}/menu": {
+      "get": {
+        "tags": [
+          "M6 Catalog"
+        ],
+        "summary": "Paginated menu by category",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Entity not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/analytics/stock-risk": {
+      "get": {
+        "tags": [
+          "M6 Catalog"
+        ],
+        "summary": "Q7: estimate stock-out risk from delivered orders created during the last 30 days",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Entity not found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/orders": {
       "post": {
         "summary": "Checkout — create a multi-item order in one transaction",
