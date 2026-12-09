@@ -29,16 +29,22 @@ export async function createCategoryWithDishes(value: unknown, db: PrismaClient 
 
 export async function updateDishPriceAndStock(value: unknown, db: PrismaClient = prisma) {
   const input = parseUpdateDishInput(value);
-  return db.$transaction(async (tx) => {
-    const result = await catalog.updateDishAtomic(tx, input);
-    const dish = await catalog.findDish(tx, input.dishId);
+  // helper: Denys Stepanenko (@ezpectus) — інтеграційний race-фікс 09.12.
+  // Клас інциденту той самий, що в M1.2/M7 (P2028): інтерактивні
+  // $transaction на одному PrismaClient стартують серійно з ~2с кроком,
+  // тому в race-тесті програвший вмирав ще на старті tx і не дійходив
+  // до свого conditional UPDATE — у проді клієнт отримав би незрозумілу
+  // 500 замість чесної 409. Одиночний updateMany атомарний сам по собі,
+  // tx-обгортка зайва: gate-first, програвший падає за мілісекунди
+  // зі STALE_DISH_UPDATE.
+  const result = await catalog.updateDishAtomic(db, input);
+  if (result.count !== 1) {
+    const dish = await catalog.findDish(db, input.dishId);
     if (!dish) throw new AppError("DISH_NOT_FOUND", 404);
-    if (result.count !== 1) {
-      if (!dish.isAvailable) throw new AppError("DISH_UNAVAILABLE", 409);
-      throw new AppError("STALE_DISH_UPDATE", 409);
-    }
-    return dish;
-  });
+    if (!dish.isAvailable) throw new AppError("DISH_UNAVAILABLE", 409);
+    throw new AppError("STALE_DISH_UPDATE", 409);
+  }
+  return catalog.findDishOrThrow(db, input.dishId);
 }
 
 export async function deactivateDish(value: unknown, db: PrismaClient = prisma) {

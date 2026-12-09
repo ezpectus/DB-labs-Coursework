@@ -24,8 +24,10 @@ export function findCategoryWithDishes(tx: Transaction, id: number) {
   });
 }
 
-export function updateDishAtomic(tx: Transaction, input: UpdateDishInput) {
-  return tx.dish.updateMany({
+// helper: Denys Stepanenko (@ezpectus) — сигнатура на PrismaClient,
+// бо гейт викликається поза транзакцією (див. коментар у catalog-service).
+export function updateDishAtomic(db: PrismaClient, input: UpdateDishInput) {
+  return db.dish.updateMany({
     where: {
       id: input.dishId,
       isAvailable: true,
@@ -42,6 +44,12 @@ export function deactivateDishAtomic(tx: Transaction, id: number) {
 
 export function findDish(tx: Transaction, id: number) {
   return tx.dish.findUnique({ where: { id } });
+}
+
+// helper: Denys Stepanenko (@ezpectus) — non-null варіант для success-path
+// гейта: після count === 1 рядок гарантовано існує, nullable тут зайвий.
+export function findDishOrThrow(db: PrismaClient, id: number) {
+  return db.dish.findUniqueOrThrow({ where: { id } });
 }
 
 const publicDish = {

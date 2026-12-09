@@ -54,4 +54,13 @@ npm exec vitest run test/unit/catalog-input.test.ts test/integration/catalog-m6.
 npm test
 ```
 
-Перед цим налаштувати `.env` за `.env.example` і підняти PostgreSQL (`docker compose up -d`). Інтеграційні тести пропускаються без TEST_DATABASE_URL, тому перевірити, що вони саме виконалися. Тести: batch, rollback, invalid price, duplicate category, snapshot ціни, race, soft-delete, SELECT, Q7. Фактичні результати, coverage, review і commit hash записувати тільки після виконання. Погодити межі M2/M6 і рішення про 30-денний поріг з тімлідом. Не позначати task-board завершеним до review.
+Перед цим налаштувати `.env` за `.env.example` і підняти PostgreSQL (`docker compose up -d`). Інтеграційні тести пропускаються без TEST_DATABASE_URL, тому перевірити, що вони саме виконалися. Тести: batch, rollback, invalid price, duplicate category, snapshot ціни, race, soft-delete, SELECT, Q7. Фактичні результати, coverage, review і commit hash записувати тільки після виконання.
+
+Інтеграційний інцидент (09.12): race-тест `updateDishPriceAndStock`
+падав з P2028 — той самий клас, що в M1.2/M7. Інтерактивні
+`$transaction` на одному PrismaClient стартують серійно (~2с крок),
+програвший вмирав на старті транзакції, не дійшовши до conditional
+UPDATE. Виправлено інтеграцією тімліда за патерном gate-first:
+одиночний `updateMany` атомарний сам по собі, tx-обгортку прибрано,
+програвший отримує STALE_DISH_UPDATE за мілісекунди. Деталі —
+helper-коментарі в `catalog-service.ts`/`catalog-repository.ts`. Погодити межі M2/M6 і рішення про 30-денний поріг з тімлідом. Не позначати task-board завершеним до review.
