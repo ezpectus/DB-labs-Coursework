@@ -46,6 +46,43 @@ Quattro+Tiramisu (310) = 710, сходиться. Integration-тест
 в статусах created/cancelled з великими сумами й доводить, що вони у
 виручку не потрапляють.
 
+## Q4. LTV клієнтів
+
+Q4 показує, скільки замовлень доставили кожному клієнту і скільки вони коштували за весь час. Запит додає `total_amount` усіх замовлень зі статусом `delivered`. Повернення коштів не зменшує цю суму. У звіт потрапляють і клієнти з деактивованим обліковим записом.
+
+```sql
+WITH totals AS (
+  SELECT customers.id AS "customerId",
+         customers.full_name AS "fullName",
+         COUNT(orders.id)::int AS "deliveredOrders",
+         COALESCE(SUM(orders.total_amount), 0) AS ltv
+  FROM customers
+  LEFT JOIN orders ON orders.customer_id = customers.id
+                  AND orders.status = 'delivered'
+  GROUP BY customers.id, customers.full_name
+)
+SELECT totals.*,
+       CASE
+         WHEN "deliveredOrders" = 0 THEN 'new'
+         WHEN ltv >= 500 THEN 'vip'
+         ELSE 'regular'
+       END AS tier
+FROM totals
+ORDER BY ltv DESC, "customerId" ASC
+```
+
+Умова `delivered` стоїть у `LEFT JOIN`, тому клієнт без доставок теж має рядок у звіті. Для нього кількість доставлених замовлень і сума дорівнюють нулю, а група має значення `new`. Після першої доставки діє `regular`, якщо загальна сума менша за 500 грн. Від 500 грн включно клієнт належить до `vip`.
+
+У демоданих із `npm run db:seed` Oleksandr Shevchenko має два доставлені замовлення на 400 і 420 грн. Разом виходить 820 грн.
+
+| Клієнт | Доставок | Сума, грн | Категорія |
+|---|---:|---:|---|
+| Oleksandr Shevchenko | 2 | 820,00 | vip |
+| Maria Kovalenko | 1 | 310,00 | regular |
+| Ivan Bondar | 1 | 240,00 | regular |
+
+Запит реалізовано в [репозиторії клієнтів](../src/repositories/customer-account-repository.ts). [Інтеграційний тест](../test/integration/customers-m4.test.ts) перевіряє клієнта без замовлень і межу між `regular` та `vip` на сумах 499,99 і 500,00 грн.
+
 ## Q5 — середній чек по ресторанах і місяцях
 
 **Бізнес-питання:** який середній чек у кожного ресторану в розрізі місяців
