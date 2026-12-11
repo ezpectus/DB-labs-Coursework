@@ -1,7 +1,6 @@
 // Owner: Kyrylo (@kirgafan)
 // Files: src/repositories/customer-account-repository.ts
 import type { Customer, Prisma, PrismaClient } from "@prisma/client";
-import { incrementDishStock } from "./order-items-repository";
 
 export async function insertCustomerIfNew(
   tx: Prisma.TransactionClient,
@@ -32,21 +31,44 @@ export function changePhoneIfCurrent(
   });
 }
 
-export async function deleteUnpaidOrder(tx: Prisma.TransactionClient, orderId: number) {
-  await tx.payment.deleteMany({ where: { orderId, status: { in: ["pending", "failed"] } } });
-  const items = await tx.orderItem.findMany({
-    where: { orderId },
-    orderBy: { dishId: "asc" },
-    select: { dishId: true, quantity: true },
-  });
-  const deleted = await tx.order.deleteMany({
-    where: { id: orderId, status: "cancelled", payment: null },
-  });
-  if (deleted.count === 0) return false;
-  for (const item of items) {
-    await incrementDishStock(tx, item.dishId, item.quantity);
-  }
-  return true;
+// helper: Denys Stepanenko (@ezpectus) — інтеграційний race-фікс 11.12.
+// Уся операція зведена в ОДИН атомарний SQL-запит замість інтерактивної
+// транзакції. Чому: інтерактивні $transaction на одному PrismaClient
+// стартують серійно з ~2с кроком (заміряно, див. inc-002), тому в race
+// двох видалень програвший вмирав з P2028 ще до першого запиту — у проді
+// це була б невнятна 500 замість чесної 404. Один запит не потребує
+// транзакції взагалі: Postgres виконує data-modifying CTE як єдину
+// недільну дію — або все виконується, або нічого (overflow stock теж
+// відкотить усе, як і раніше). Порядок ефектів у CTE не гарантований,
+// тому позиції читаються зі знімка ДО змін (CTE items — звичайний SELECT),
+// а order_items прибирає сам FK-cascade, без участі в логіці.
+export async function deleteUnpaidOrderAtomic(db: PrismaClient, orderId: number) {
+  const rows = await db.$queryRaw<{ deleted: number }[]>`
+    WITH items AS (
+      SELECT dish_id, quantity FROM order_items WHERE order_id = ${orderId}
+    ),
+    gone AS (
+      DELETE FROM orders
+      WHERE id = ${orderId} AND status = 'cancelled'
+        AND NOT EXISTS (
+          SELECT 1 FROM payments
+          WHERE order_id = ${orderId} AND status NOT IN ('pending', 'failed')
+        )
+      RETURNING id
+    ),
+    dropped_payments AS (
+      DELETE FROM payments WHERE order_id IN (SELECT id FROM gone)
+    ),
+    restock AS (
+      UPDATE dishes d SET stock_count = d.stock_count + x.qty
+      FROM (
+        SELECT dish_id, sum(quantity)::int AS qty FROM items GROUP BY dish_id
+      ) x
+      WHERE d.id = x.dish_id AND EXISTS (SELECT 1 FROM gone)
+    )
+    SELECT count(*)::int AS deleted FROM gone
+  `;
+  return rows[0]?.deleted === 1;
 }
 
 export function findActiveCustomers(db: PrismaClient, start: Date, end: Date) {
