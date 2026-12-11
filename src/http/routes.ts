@@ -1,10 +1,18 @@
 // Owner: Denys Stepanenko (@ezpectus)
 // Files: src/http/routes.ts
-import { Router } from "express";
+import { Router, type NextFunction, type Response } from "express";
 import { buildCatalogRouter } from "./catalog-routes";
 import { checkoutOrder } from "../services/checkout-service";
 import { assignCourier } from "../services/courier-service";
 import { deleteCustomer } from "../services/customer-service";
+import {
+  changeCustomerPhone,
+  deleteCancelledOrder,
+  getCustomerLifetimeValue,
+  getRestaurantHistory,
+  listActiveCustomers,
+  registerWithFirstOrder,
+} from "../services/customer-account-service";
 import { getRestaurantMenu } from "../services/menu-service";
 import { getOrderHistory } from "../services/order-history-service";
 import {
@@ -29,6 +37,20 @@ import {
 
 function intParam(value: string): number {
   return Number(value);
+}
+
+function numberFromQuery(value: unknown) {
+  if (typeof value === "string") return Number(value);
+  return value;
+}
+
+async function sendResult(res: Response, next: NextFunction, result: Promise<unknown>, status = 200) {
+  try {
+    const data = await result;
+    res.status(status).json(data);
+  } catch (error) {
+    next(error);
+  }
 }
 
 export function buildRouter(): Router {
@@ -269,6 +291,43 @@ export function buildRouter(): Router {
   });
 
   router.use(buildCatalogRouter());
+
+  // M4: Kyrylo (@kirgafan)
+  router.post("/customers/first-order", (req, res, next) => {
+    return sendResult(res, next, registerWithFirstOrder(req.body), 201);
+  });
+
+  router.patch("/customers/:customerId/contact", (req, res, next) => {
+    const input = {
+      customerId: intParam(req.params.customerId),
+      expectedPhone: req.body?.expectedPhone,
+      phone: req.body?.phone,
+    };
+    return sendResult(res, next, changeCustomerPhone(input));
+  });
+
+  router.delete("/orders/:orderId", (req, res, next) => {
+    const orderId = intParam(req.params.orderId);
+    return sendResult(res, next, deleteCancelledOrder({ orderId }));
+  });
+
+  router.get("/customers/active", (req, res, next) => {
+    return sendResult(res, next, listActiveCustomers(req.query.date));
+  });
+
+  router.get("/customers/:customerId/restaurants/:restaurantId/orders", (req, res, next) => {
+    const input = {
+      customerId: intParam(req.params.customerId),
+      restaurantId: intParam(req.params.restaurantId),
+      page: numberFromQuery(req.query.page),
+      limit: numberFromQuery(req.query.limit),
+    };
+    return sendResult(res, next, getRestaurantHistory(input));
+  });
+
+  router.get("/analytics/customer-ltv", (_req, res, next) => {
+    return sendResult(res, next, getCustomerLifetimeValue());
+  });
 
   return router;
 }
