@@ -77,6 +77,29 @@ The success integration test checks the order total, price snapshots, card payme
 - Defaults `page=1, limit=20`, maximum limit 50. Sorting `created_at DESC, id DESC` — the id tiebreaker keeps pages stable.
 - Response carries `total` for page counting; restaurant name is joined in. Order composition detail belongs to M7, not here.
 
+## Shared composition (refactored for M4, 11.12)
+
+When M4 needed checkout inside its own registration flow, the checkout
+transaction body was extracted into `checkoutInTransaction(tx, input)` —
+verbatim, no semantic change. This is the composition pattern: the
+transaction-scoped core is exported so another service can embed checkout
+inside ITS OWN transaction atomically (register customer + first order in
+one commit). The public `checkoutOrder` still parses input and wraps the
+core in `$transaction` — for callers that only need checkout alone.
+
+Why this matters: the alternative is copying checkout logic into the
+consumer, which drifts. With the extracted core there is exactly one
+implementation of stock decrement, pricing and rollback — whoever calls
+it. If asked why the checkout code looks split in two: the split is the
+seam where transactions compose, not duplication.
+
+Validation followed the same shape: `parseCheckoutDetails` validates
+everything except `customerId` (the M4 registration supplies that id
+itself, from the row it just inserted), and `parseCheckoutInput` is now
+just `customerId` + the details. The small helpers `isRecord` /
+`positiveInteger` moved to `order-input.ts` as the single shared home —
+`positiveInteger` also gained an INT4 upper bound in the same pass.
+
 ## Shared conventions
 
 - Input validation lives in `src/domain/`: machine-readable error codes (`INVALID_*` for input, domain codes otherwise) with HTTP-ish status numbers on `AppError`.
