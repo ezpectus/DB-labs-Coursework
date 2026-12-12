@@ -2,6 +2,7 @@
 // Files: src/http/routes.ts
 import { Router, type NextFunction, type Response } from "express";
 import { buildCatalogRouter } from "./catalog-routes";
+import { buildDeliveryRouter } from "./delivery-routes";
 import { checkoutOrder } from "../services/checkout-service";
 import { assignCourier } from "../services/courier-service";
 import { deleteCustomer } from "../services/customer-service";
@@ -291,7 +292,7 @@ export function buildRouter(): Router {
   });
 
   router.use(buildCatalogRouter());
-
+  router.use(buildDeliveryRouter());
   // M4: Kyrylo (@kirgafan)
   router.post("/customers/first-order", (req, res, next) => {
     return sendResult(res, next, registerWithFirstOrder(req.body), 201);
