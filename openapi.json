@@ -734,7 +734,7 @@
         }
       }
     },
-    "/analytics/customer-retention": {
+   "/analytics/customer-retention": {
       "get": {
         "summary": "Q6 — monthly delivered-order customer retention cohorts and average days to second order",
         "parameters": [
@@ -744,6 +744,143 @@
         "responses": {
           "200": { "description": "Monthly retention cohorts ordered chronologically" },
           "400": { "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE" }
+        }
+      }
+    },
+    "/couriers/batch": {
+      "post": {
+        "tags": ["M3 Delivery"],
+        "summary": "Batch onboard and optionally dispatch couriers in one transaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["couriers"],
+                "properties": {
+                  "couriers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": ["fullName", "phone", "vehicleType"],
+                      "properties": {
+                        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+                        "phone": { "type": "string", "minLength": 1, "maxLength": 20 },
+                        "vehicleType": { "type": "string", "enum": ["foot", "bike", "scooter", "car"] },
+                        "orderId": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Couriers onboarded and dispatched atomically" },
+          "400": { "description": "INVALID_COURIERS_BATCH / INVALID_FULL_NAME / INVALID_PHONE / INVALID_VEHICLE_TYPE / DUPLICATE_COURIER_PHONE / DUPLICATE_ORDER_ID" },
+          "404": { "description": "ORDER_NOT_FOUND" },
+          "409": { "description": "COURIER_PHONE_ALREADY_EXISTS / ORDER_ALREADY_ASSIGNED / ORDER_NOT_DISPATCHABLE" }
+        }
+      }
+    },
+    "/couriers/active": {
+      "get": {
+        "tags": ["M3 Delivery"],
+        "summary": "List active couriers filtered by vehicle type",
+        "parameters": [
+          {
+            "name": "vehicleType",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["foot", "bike", "scooter", "car"] }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Active couriers matching vehicle type" },
+          "400": { "description": "INVALID_VEHICLE_TYPE" }
+        }
+      }
+    },
+    "/couriers/{courierId}": {
+      "delete": {
+        "tags": ["M3 Delivery"],
+        "summary": "Soft-deactivate a courier without deleting historical orders",
+        "parameters": [
+          { "name": "courierId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Courier deactivated" },
+          "400": { "description": "INVALID_COURIER_ID" },
+          "404": { "description": "COURIER_NOT_FOUND" },
+          "409": { "description": "COURIER_ALREADY_INACTIVE" }
+        }
+      }
+    },
+    "/orders/awaiting-courier": {
+      "get": {
+        "tags": ["M3 Delivery"],
+        "summary": "Paginated unassigned orders waiting for courier dispatch (FIFO)",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["created", "confirmed"] }
+          },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "Page of orders awaiting courier with total count" },
+          "400": { "description": "INVALID_WAITING_STATUS / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/orders/{orderId}/status": {
+      "patch": {
+        "tags": ["M3 Delivery"],
+        "summary": "Transition order status with expected-state check (race-safe)",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["expectedStatus", "nextStatus"],
+                "properties": {
+                  "expectedStatus": {
+                    "type": "string",
+                    "enum": ["created", "confirmed", "delivering", "delivered", "cancelled"]
+                  },
+                  "nextStatus": {
+                    "type": "string",
+                    "enum": ["created", "confirmed", "delivering", "delivered", "cancelled"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Order status updated" },
+          "400": { "description": "INVALID_ORDER_ID / INVALID_EXPECTED_STATUS / INVALID_NEXT_STATUS" },
+          "404": { "description": "ORDER_NOT_FOUND" },
+          "409": { "description": "INVALID_STATUS_TRANSITION / STALE_ORDER_STATUS / COURIER_REQUIRED" }
+        }
+      }
+    },
+    "/analytics/delivery-performance": {
+      "get": {
+        "tags": ["M3 Delivery"],
+        "summary": "Q3 — delivery performance per courier and vehicle type using updated_at - created_at proxy",
+        "responses": {
+          "200": { "description": "Delivery analytics rows ordered by delivered count and proxy duration" }
         }
       }
     }
