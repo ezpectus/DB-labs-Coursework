@@ -4,9 +4,8 @@ import { AppError } from "./app-error";
 
 export const ORDER_STATUSES = [
   "created",
-  "preparing",
-  "ready_for_pickup",
-  "in_delivery",
+  "confirmed",
+  "delivering",
   "delivered",
   "cancelled",
 ] as const;
@@ -15,8 +14,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const WAITING_COURIER_STATUSES = [
   "created",
-  "preparing",
-  "ready_for_pickup",
+  "confirmed",
 ] as const;
 
 export type WaitingCourierStatus = (typeof WAITING_COURIER_STATUSES)[number];
@@ -29,10 +27,9 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<
   OrderStatus,
   readonly OrderStatus[]
 > = {
-  created: ["preparing", "cancelled"],
-  preparing: ["ready_for_pickup", "cancelled"],
-  ready_for_pickup: ["in_delivery", "cancelled"],
-  in_delivery: ["delivered"],
+  created: ["confirmed", "cancelled"],
+  confirmed: ["delivering", "cancelled"],
+  delivering: ["delivered"],
   delivered: [],
   cancelled: [],
 };
