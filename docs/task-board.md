@@ -60,15 +60,16 @@ M1.1, M1.5 і M1.6 зроблені й перевірені: PostgreSQL 17 у Do
 
 Міграція вже в базі, можна стартувати. Перший крок — разом з тімлідом
 придумати ланцюжок статусів замовлення, бо зараз там вільний varchar.
-- [ ] Batch onboarding/dispatch кур'єрів в одній транзакції; невалідний
+- [x] Batch onboarding/dispatch кур'єрів в одній транзакції; невалідний
       запис відкочує batch.
-- [ ] Status transition з перевіркою попереднього стану + concurrency-тест.
-- [ ] Деактивувати кур'єра без видалення історичних orders.
-- [ ] SELECT замовлень, що чекають кур'єра.
-- [ ] SELECT активних кур'єрів за vehicle.
-- [ ] Q3: аналітика доставок; пояснити, що `updated_at - created_at` —
+- [x] Status transition з перевіркою попереднього стану + concurrency-тест.
+- [x] Деактивувати кур'єра без видалення історичних orders.
+- [x] SELECT замовлень, що чекають кур'єра.
+- [x] SELECT активних кур'єрів за vehicle.
+- [x] Q3: аналітика доставок; пояснити, що `updated_at - created_at` —
       лише proxy часу доставки.
-- [ ] PR зі success/failure/rollback/race tests; review і hash.
+- [x] PR зі success/failure/rollback/race tests; review пройшов без
+      жодного інтеграційного фіксу — змерджено в feat-dev 12.12 (c7b73a7).
 
 ## M4 — [@kirgafan](https://github.com/kirgafan) — Kyrylo
 
