@@ -46,6 +46,64 @@ Quattro+Tiramisu (310) = 710, сходиться. Integration-тест
 в статусах created/cancelled з великими сумами й доводить, що вони у
 виручку не потрапляють.
 
+
+## Q3 — аналітика доставок по кур'єрах і типах транспорту
+
+**Бізнес-питання:** скільки доставлених замовлень виконав кожен кур'єр, який у нього середній/мінімальний/максимальний час виконання і як він виглядає на фоні середнього показника по своєму типу транспорту?
+
+**Файл:** `src/repositories/delivery-repository.ts` (`queryDeliveryAnalytics`)
+
+```sql
+WITH courier_deliveries AS (
+  SELECT
+    c.id AS courier_id,
+    c.full_name AS courier_name,
+    c.vehicle_type,
+    c.is_active,
+    COUNT(o.id)::int AS delivered_orders,
+    SUM(EXTRACT(EPOCH FROM (o.updated_at - o.created_at)) / 60.0) AS total_proxy_minutes,
+    ROUND(
+      AVG(EXTRACT(EPOCH FROM (o.updated_at - o.created_at)) / 60.0)::numeric,
+      2
+    ) AS avg_proxy_delivery_minutes,
+    ROUND(
+      MIN(EXTRACT(EPOCH FROM (o.updated_at - o.created_at)) / 60.0)::numeric,
+      2
+    ) AS min_proxy_delivery_minutes,
+    ROUND(
+      MAX(EXTRACT(EPOCH FROM (o.updated_at - o.created_at)) / 60.0)::numeric,
+      2
+    ) AS max_proxy_delivery_minutes,
+    SUM(o.total_amount) AS total_delivered_amount
+  FROM couriers c
+  JOIN orders o ON o.courier_id = c.id
+  WHERE o.status = 'delivered'
+    AND o.updated_at >= o.created_at
+  GROUP BY c.id, c.full_name, c.vehicle_type, c.is_active
+)
+SELECT
+  courier_id,
+  courier_name,
+  vehicle_type,
+  is_active,
+  delivered_orders,
+  avg_proxy_delivery_minutes,
+  min_proxy_delivery_minutes,
+  max_proxy_delivery_minutes,
+  total_delivered_amount,
+  ROUND(
+    (SUM(total_proxy_minutes) OVER (PARTITION BY vehicle_type)
+      / SUM(delivered_orders) OVER (PARTITION BY vehicle_type))::numeric,
+    2
+  ) AS vehicle_avg_proxy_minutes,
+  RANK() OVER (
+    PARTITION BY vehicle_type
+    ORDER BY delivered_orders DESC, avg_proxy_delivery_minutes ASC, courier_id ASC
+  )::int AS vehicle_rank
+FROM courier_deliveries
+ORDER BY delivered_orders DESC, avg_proxy_delivery_minutes ASC, courier_id ASC
+
+
 ## Q4. LTV клієнтів
 
 Q4 показує, скільки замовлень доставили кожному клієнту і скільки вони коштували за весь час. Запит додає `total_amount` усіх замовлень зі статусом `delivered`. Повернення коштів не зменшує цю суму. У звіт потрапляють і клієнти з деактивованим обліковим записом.
