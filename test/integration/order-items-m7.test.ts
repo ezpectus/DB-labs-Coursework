@@ -683,6 +683,25 @@ integrationDescribe("M7 order items & reorder", () => {
     });
   });
 
+  describe("inc-015 contract: version token readable", () => {
+    it("GET order items exposes updatedAt so clients can edit pre-existing orders", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          items: [{ dishId: firstDishId, quantity: 1 }],
+          paymentMethod: "cash",
+          deliveryAddress: "Addr",
+        },
+        db!,
+      );
+      const view = await getOrderItems({ orderId: order.id }, db!);
+      // without this token the optimistic-edit endpoint is uncallable
+      // for any order the client did not just create itself
+      expect((view as { updatedAt?: unknown }).updatedAt).toBeDefined();
+    });
+  });
+
   describe("Q6 getCustomerRetention", () => {
     it("computes cohort retention rate and average days to second delivered order", async () => {
       const oneTimeCustomer = await db!.customer.create({

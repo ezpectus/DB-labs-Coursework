@@ -169,6 +169,7 @@ export function findOrderWithItemDetails(db: DbClient, orderId: number) {
       id: true,
       status: true,
       totalAmount: true,
+      updatedAt: true,
       items: {
         orderBy: { dishId: "asc" },
         select: {

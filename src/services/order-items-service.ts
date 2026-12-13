@@ -351,6 +351,10 @@ export async function getOrderItems(
     orderId: order.id,
     status: order.status,
     totalAmount: order.totalAmount,
+    // inc-015: оптимістичний гейт редагування вимагає expectedUpdatedAt —
+    // токен версії має читатись з representation ресурсу, інакше edit
+    // неможливий для будь-якого замовлення, яке клієнт не створив щойно сам
+    updatedAt: order.updatedAt,
     items: order.items.map((item) => ({
       dishId: item.dishId,
       dishName: item.dish.name,
