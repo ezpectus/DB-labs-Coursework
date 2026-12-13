@@ -264,6 +264,9 @@ export async function findCustomerRetentionCohorts(
         o.customer_id,
         o.created_at,
         -- UTC buckets avoid session-timezone shifts across environments.
+        -- Sequencing spans ALL delivered orders (no date window): a cohort is
+        -- the first-EVER order month; windowing here would silently re-cohort
+        -- repeat customers. The window filters cohort months at the end.
         MIN(DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC')) OVER (
           PARTITION BY o.customer_id
         ) AS cohort_month,
@@ -273,10 +276,7 @@ export async function findCustomerRetentionCohorts(
         ) AS order_seq,
         MIN(o.created_at) OVER (PARTITION BY o.customer_id) AS first_order_at
       FROM orders o
-      JOIN customers c ON c.id = o.customer_id
       WHERE o.status = 'delivered'
-        AND o.created_at >= ${from}
-        AND o.created_at < ${to}
     ),
     customer_retention AS (
       SELECT
@@ -299,6 +299,8 @@ export async function findCustomerRetentionCohorts(
       ROUND((SUM(is_retained)::numeric / COUNT(*)) * 100, 2) AS retention_rate_pct,
       ROUND(AVG(days_to_second_order)::numeric, 2) AS avg_days_to_second_order
     FROM customer_retention
+    WHERE cohort_month >= DATE_TRUNC('month', ${from} AT TIME ZONE 'UTC')
+      AND cohort_month < DATE_TRUNC('month', ${to} AT TIME ZONE 'UTC')
     GROUP BY cohort_month
     ORDER BY cohort_month ASC
   `);

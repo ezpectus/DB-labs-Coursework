@@ -751,5 +751,38 @@ integrationDescribe("M7 order items & reorder", () => {
         },
       ]);
     });
+
+    it("does not re-cohort customers whose first order predates the window", async () => {
+      // inc-014 regression: a May customer with June/July repeats must NOT
+      // become a "new" June cohort member — cohorts are first-EVER order months.
+      const earlyBird = await db!.customer.create({
+        data: { fullName: "Early Bird", email: "earlybird@example.test" },
+      });
+      const mk = (at: string) => ({
+        customerId: earlyBird.id,
+        restaurantId,
+        status: "delivered",
+        paymentMethod: "cash",
+        totalAmount: "5.00",
+        deliveryAddress: "Addr",
+        createdAt: new Date(at),
+      });
+      await db!.order.createMany({
+        data: [
+          mk("2026-05-15T10:00:00.000Z"),
+          mk("2026-06-10T10:00:00.000Z"),
+          mk("2026-07-05T10:00:00.000Z"),
+        ],
+      });
+
+      const cohorts = await getCustomerRetention(
+        {
+          from: "2026-06-01T00:00:00.000Z",
+          to: "2026-08-01T00:00:00.000Z",
+        },
+        db!,
+      );
+      expect(cohorts).toEqual([]);
+    });
   });
 });

@@ -218,10 +218,7 @@ WITH delivered_orders AS (
     ) AS order_seq,
     MIN(o.created_at) OVER (PARTITION BY o.customer_id) AS first_order_at
   FROM orders o
-  JOIN customers c ON c.id = o.customer_id
   WHERE o.status = 'delivered'
-    AND o.created_at >= $1
-    AND o.created_at < $2
 ),
 customer_retention AS (
   SELECT
@@ -241,13 +238,20 @@ SELECT
   ROUND((SUM(is_retained)::numeric / COUNT(*)) * 100, 2) AS retention_rate_pct,
   ROUND(AVG(days_to_second_order)::numeric, 2) AS avg_days_to_second_order
 FROM customer_retention
+WHERE cohort_month >= DATE_TRUNC('month', $1 AT TIME ZONE 'UTC')
+  AND cohort_month < DATE_TRUNC('month', $2 AT TIME ZONE 'UTC')
 GROUP BY cohort_month
 ORDER BY cohort_month ASC
 ```
 
 **Логіка:** дві CTE. Перша розкладає delivered-замовлення window-функціями:
 `MIN(DATE_TRUNC ...) OVER (PARTITION BY customer)` — місяць першого
-замовлення клієнта, тобто його когорта; `ROW_NUMBER` нумерує замовлення
+замовлення клієнта, тобто його когорта. Критично: нумерація йде по ВСІХ
+delivered-замовленнях без датового вікна — когорта це місяць першого
+замовлення ВЗАГАЛІ, інакше клієнт із давнім першим замовленням і повторним
+усередині вікна рахувався б «новим» клієнтом вікна (inc-014). Вікно
+[from, to) фільтрує лише те, які когорти потрапляють у звіт, у фінальній
+агрегації; `ROW_NUMBER` нумерує замовлення
 клієнта в хронології (id як tiebreaker); окремо пам'ятаємо час першого.
 UTC-бакет явно через `AT TIME ZONE 'UTC'`, бо інакше результат залежить
 від session-timezone сервера — відтворюваність важливіша за локальну
