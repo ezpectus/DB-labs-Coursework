@@ -91,13 +91,39 @@ export async function transitionOrderStatus(
   const requireCourier =
     input.nextStatus === "delivering" || input.nextStatus === "delivered";
 
-  const updated = await deliveryRepository.transitionOrderStatusConditional(
-    db,
-    input.orderId,
-    input.expectedStatus,
-    input.nextStatus,
-    requireCourier,
-  );
+  // helper: перехід у cancelled повертає сток атомарно разом зі зміною
+  // статусу (inc-010: checkout списує сток, а скасування його не повертало —
+  // інвентар мовчки витікав). Умовний UPDATE усередині tx гарантує, що
+  // повертає сток лише переможець гонки: програвший бачить count=0 і
+  // відкочується разом із невиконаними інкрементами.
+  const updated = input.nextStatus === "cancelled"
+    ? await withTransactionRetry(async () =>
+        db.$transaction(async (tx) => {
+          const result = await tx.order.updateMany({
+            where: { id: input.orderId, status: input.expectedStatus },
+            data: { status: "cancelled" },
+          });
+          if (result.count === 1) {
+            const items = await tx.orderItem.findMany({
+              where: { orderId: input.orderId },
+            });
+            for (const item of items) {
+              await tx.dish.update({
+                where: { id: item.dishId },
+                data: { stockCount: { increment: item.quantity } },
+              });
+            }
+          }
+          return { count: result.count };
+        }),
+      )
+    : await deliveryRepository.transitionOrderStatusConditional(
+        db,
+        input.orderId,
+        input.expectedStatus,
+        input.nextStatus,
+        requireCourier,
+      );
 
   if (updated.count === 1) {
     const order = await deliveryRepository.findOrderStatusById(

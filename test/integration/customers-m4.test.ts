@@ -62,8 +62,12 @@ describe.skipIf(!testUrl)("M4 customer operations", () => {
     return dishes.map((dish) => dish.stockCount);
   }
 
+  // helper-note (inc-010): скасування йде через реальний сервіс, а не сирим
+  // записом — повернення стоку тепер живе в самому переході у cancelled,
+  // і тести мусять проходити той самий шлях, що й прод.
   async function cancel(id: number) {
-    await db.order.update({ where: { id }, data: { status: "cancelled" } });
+    const { transitionOrderStatus } = await import("../../src/services/delivery-service");
+    await transitionOrderStatus({ orderId: id, expectedStatus: "created", nextStatus: "cancelled" }, db);
   }
 
   function addCustomer(fullName: string, email: string) {
@@ -186,16 +190,21 @@ describe.skipIf(!testUrl)("M4 customer operations", () => {
     expect(await db.order.count()).toBe(1);
     expect(await db.orderItem.count()).toBe(2);
     expect(await db.payment.findUnique({ where: { orderId: order.id } })).toMatchObject({ status });
-    expect(await stock()).toEqual([4, 3]);
+    // inc-010: сток повернуло саме скасування, видалення його не чіпає
+    expect(await stock()).toEqual([6, 4]);
   });
 
-  it("keeps an open order and rolls back a failed stock return on a cancelled order", async () => {
+  it("keeps an open order and rolls back a failed stock return on cancellation", async () => {
     const { order } = await registerWithFirstOrder(registration(), db);
     await expect(deleteCancelledOrder({ orderId: order.id }, db)).rejects.toMatchObject({ code: "ORDER_NOT_CANCELLED" });
-    await cancel(order.id);
+    // inc-010: повернення стоку живе у скасуванні — отже і overflow-захист
+    // перевіряється там. Сток на INT4-максимумі + повернення кількості =
+    // переповнення колонки, транзакція скасування відкочується цілком:
+    // статус лишається created, жоден інкремент не застосовано.
     await db.dish.update({ where: { id: breadId }, data: { stockCount: 2_147_483_647 } });
-    await expect(deleteCancelledOrder({ orderId: order.id }, db)).rejects.toThrow();
-    expect(await db.order.count()).toBe(1);
+    await expect(cancel(order.id)).rejects.toThrow();
+    const orderAfter = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(orderAfter.status).toBe("created");
     expect(await db.orderItem.count()).toBe(2);
     expect(await db.payment.count()).toBe(1);
     expect(await stock()).toEqual([4, 2_147_483_647]);
@@ -212,7 +221,8 @@ describe.skipIf(!testUrl)("M4 customer operations", () => {
     if (capture.value.count === 1) {
       expect(deletion).toMatchObject({ status: "rejected", reason: { code: "ORDER_PAYMENT_PROTECTED" } });
       expect(await db.payment.findUniqueOrThrow({ where: { orderId: order.id } })).toMatchObject({ status: "paid" });
-      expect(await stock()).toEqual([4, 3]);
+      // inc-010: сток повернено скасуванням у будь-якій гілці гонки
+      expect(await stock()).toEqual([6, 4]);
     } else {
       expect(deletion).toMatchObject({ status: "fulfilled" });
       expect(await db.order.count()).toBe(0);

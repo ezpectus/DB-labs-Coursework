@@ -43,11 +43,14 @@ export function changePhoneIfCurrent(
 // тому позиції читаються зі знімка ДО змін (CTE items — звичайний SELECT),
 // а order_items прибирає сам FK-cascade, без участі в логіці.
 export async function deleteUnpaidOrderAtomic(db: PrismaClient, orderId: number) {
+  // helper-note (inc-010): раніше тут був CTE restock, що повертав сток —
+  // він компенсував діру, бо скасування замовлення сток НЕ повертало.
+  // Тепер повернення належить самому скасуванню (transition у cancelled
+  // робить це атомарно), а видалення — чисте прибирання записів. Якби
+  // restock лишився й тут, ланцюжок cancel+delete створював би інвентар
+  // з нічого: -1 на checkout, +1 на cancel, +1 на delete.
   const rows = await db.$queryRaw<{ deleted: number }[]>`
-    WITH items AS (
-      SELECT dish_id, quantity FROM order_items WHERE order_id = ${orderId}
-    ),
-    gone AS (
+    WITH gone AS (
       DELETE FROM orders
       WHERE id = ${orderId} AND status = 'cancelled'
         AND NOT EXISTS (
@@ -58,13 +61,6 @@ export async function deleteUnpaidOrderAtomic(db: PrismaClient, orderId: number)
     ),
     dropped_payments AS (
       DELETE FROM payments WHERE order_id IN (SELECT id FROM gone)
-    ),
-    restock AS (
-      UPDATE dishes d SET stock_count = d.stock_count + x.qty
-      FROM (
-        SELECT dish_id, sum(quantity)::int AS qty FROM items GROUP BY dish_id
-      ) x
-      WHERE d.id = x.dish_id AND EXISTS (SELECT 1 FROM gone)
     )
     SELECT count(*)::int AS deleted FROM gone
   `;
