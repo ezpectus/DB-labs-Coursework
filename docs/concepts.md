@@ -230,3 +230,26 @@ evolved through four distinct phases:
 The difference between "fixed" and "understood" is a controlled
 experiment. The difference between a student project and engineering is
 phase 4.
+
+
+## 14. Throughput ceilings are measured, not guessed (added 13.12)
+
+Correctness and throughput are independent axes — a system can be perfectly
+correct and practically unusable at the same time. The stress probe of
+13.12 (10k customers seeded, 200 concurrent checkouts against stock=50)
+measured the exact ceiling of the single-PrismaClient architecture:
+
+```
+ok=50 (exactly stock)  INSUFFICIENT=136  BUSY=14  wall=10.2s  =>  19.5 RPS
+```
+
+Every invariant held — stock conservation exact, zero oversell — yet 7%
+of requests exhausted the static retry budget, and in the no-conflict
+experiment (30 same-customer checkouts, stock abundant) half failed with
+an honest 503. The bottleneck is not PostgreSQL and not the data: it is
+the serialized interactive-transaction startup inside the prisma engine
+(control experiment: two clients both survive). Lesson: a load test is
+the only way to learn a system's real ceiling — architectural intuition
+lies, measurement doesn't. Degrading honestly (503 with retryable
+semantics) is a designed behavior, not a failure; the industry answer
+(connection/client pooling) is documented and consciously out of scope.
