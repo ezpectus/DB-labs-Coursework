@@ -32,3 +32,4 @@ docs/internals/
 # OS junk
 .DS_Store
 Thumbs.db
+theory/
