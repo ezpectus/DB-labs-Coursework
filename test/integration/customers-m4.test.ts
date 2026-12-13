@@ -4,6 +4,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/app";
+import { transitionOrderStatus } from "../../src/services/delivery-service";
 import { prisma as db } from "../../src/repositories/db";
 import {
   changeCustomerPhone,
@@ -66,7 +67,6 @@ describe.skipIf(!testUrl)("M4 customer operations", () => {
   // записом — повернення стоку тепер живе в самому переході у cancelled,
   // і тести мусять проходити той самий шлях, що й прод.
   async function cancel(id: number) {
-    const { transitionOrderStatus } = await import("../../src/services/delivery-service");
     await transitionOrderStatus({ orderId: id, expectedStatus: "created", nextStatus: "cancelled" }, db);
   }
 
