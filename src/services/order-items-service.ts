@@ -209,7 +209,7 @@ export async function updateOrderItems(
       await orderItemsRepository.updateOrderTotalIfVersionMatches(
         tx,
         order.id,
-        claimTimestamp,
+        order.updatedAt,
         newTotalAmount,
         nextUpdatedAt,
       );

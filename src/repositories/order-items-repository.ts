@@ -25,6 +25,20 @@ export function findOrderForReorder(db: DbClient, orderId: number) {
   });
 }
 
+// helper: Denys Stepanenko (@ezpectus) — інтеграційний фікс 13.12.
+// Клас дефекту: timestamp-precision aliasing в optimistic gate.
+// Trunc-порівняння йде до мілісекунд (JS Date мікросекунд не несе),
+// тому якщо claim потрапляв у ТУ САМУ мілісекунду що й попередній запис
+// рядка, записане значення було для гейта невідмінним від старого —
+// і другий претендент теж проходив. Удвох вони входили в tx, програвший
+// ловив сирий P2002 на unique order_items замість чесної 409 (поймано
+// на машині тімейта; локально вікно вмс — відтворюється рідко).
+// Лікування: запис монотонний — GREATEST(переданий час, updated_at+1ms).
+// floor(x+1мс) завжди СТРОГО більше floor(x), тому trunc-версія
+// просувається гарантовано незалежно від точності годинника.
+// Фінальний write усередині tx перевіряє версію, ПРОЧИТАНУ В ТІЙ ЖЕ tx
+// (order.updatedAt) — вона завжди дорівнює фактично записаній гейтом,
+// тому ланцюг версій не розривається навіть в alias-випадку.
 export function claimOrderForUpdate(
   db: PrismaClient,
   orderId: number,
@@ -33,7 +47,10 @@ export function claimOrderForUpdate(
 ) {
   return db.$executeRaw(Prisma.sql`
     UPDATE orders
-    SET updated_at = ${claimTimestamp}
+    SET updated_at = GREATEST(
+      ${claimTimestamp}::timestamptz,
+      updated_at + interval '1 millisecond'
+    )
     WHERE id = ${orderId}
       AND DATE_TRUNC('milliseconds', updated_at) = DATE_TRUNC('milliseconds', ${expectedUpdatedAt}::timestamptz)
   `);
