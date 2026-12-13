@@ -7,6 +7,7 @@ import {
   type CheckoutInput,
 } from "../domain/order-input";
 import { prisma } from "../repositories/db";
+import { withTransactionRetry } from "./tx-retry";
 import * as checkoutRepository from "../repositories/checkout-repository";
 
 export async function checkoutOrder(
@@ -14,7 +15,9 @@ export async function checkoutOrder(
   db: PrismaClient = prisma,
 ) {
   const input = parseCheckoutInput(value);
-  return db.$transaction((tx) => checkoutInTransaction(tx, input));
+  return withTransactionRetry(() =>
+    db.$transaction((tx) => checkoutInTransaction(tx, input)),
+  );
 }
 
 export async function checkoutInTransaction(

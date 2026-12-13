@@ -10,6 +10,7 @@ import {
   parsePaymentIdInput,
 } from "../domain/payment-input";
 import { prisma } from "../repositories/db";
+import { withTransactionRetry } from "./tx-retry";
 import * as paymentRepository from "../repositories/payment-repository";
 
 export async function batchSettleCodOrders(
@@ -20,7 +21,7 @@ export async function batchSettleCodOrders(
   const sortedOrderIds = [...input.orderIds].sort((a, b) => a - b);
 
   try {
-    return await db.$transaction(async (tx) => {
+    return await withTransactionRetry(() => db.$transaction(async (tx) => {
       const orders = await paymentRepository.findOrdersForCodSettlement(
         tx,
         sortedOrderIds,
@@ -55,7 +56,7 @@ export async function batchSettleCodOrders(
       }
 
       return createdPayments;
-    });
+    }));
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

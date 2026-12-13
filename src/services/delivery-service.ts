@@ -12,6 +12,7 @@ import {
   parseOrdersAwaitingCourierInput,
 } from "../domain/delivery-input";
 import { prisma } from "../repositories/db";
+import { withTransactionRetry } from "./tx-retry";
 import * as deliveryRepository from "../repositories/delivery-repository";
 
 export async function batchOnboardCouriers(
@@ -20,7 +21,7 @@ export async function batchOnboardCouriers(
 ) {
   const input = parseBatchOnboardCouriersInput(value);
 
-  return db.$transaction(async (tx) => {
+  return withTransactionRetry(() => db.$transaction(async (tx) => {
     const createdCouriers: Array<{
       id: number;
       fullName: string;
@@ -74,7 +75,7 @@ export async function batchOnboardCouriers(
     }
 
     return { couriers: createdCouriers };
-  });
+  }));
 }
 
 export async function transitionOrderStatus(
@@ -159,7 +160,7 @@ export async function listOrdersAwaitingCourier(
   const statuses = input.status ? [input.status] : WAITING_COURIER_STATUSES;
   const skip = (input.page - 1) * input.limit;
 
-  const [items, total] = await db.$transaction(
+  const [items, total] = await withTransactionRetry(() => db.$transaction(
     async (tx) => {
       const orders = await deliveryRepository.findOrdersAwaitingCourier(
         tx,
@@ -174,7 +175,7 @@ export async function listOrdersAwaitingCourier(
       return [orders, count] as const;
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-  );
+  ));
 
   return {
     items,

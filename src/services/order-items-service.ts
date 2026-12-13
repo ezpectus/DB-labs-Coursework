@@ -12,6 +12,7 @@ import {
   parseUpdateOrderItemsInput,
 } from "../domain/order-items-input";
 import { prisma } from "../repositories/db";
+import { withTransactionRetry } from "./tx-retry";
 import * as checkoutRepository from "../repositories/checkout-repository";
 import * as orderItemsRepository from "../repositories/order-items-repository";
 import { checkoutOrder } from "./checkout-service";
@@ -77,7 +78,7 @@ export async function updateOrderItems(
     throw new AppError("STALE_ORDER_UPDATE", 409);
   }
 
-  return db.$transaction(async (tx) => {
+  return withTransactionRetry(() => db.$transaction(async (tx) => {
     const order = await orderItemsRepository.findOrderWithItemsAndPayment(
       tx,
       input.orderId,
@@ -226,7 +227,7 @@ export async function updateOrderItems(
     }
 
     return checkoutRepository.findCreatedOrder(tx, order.id);
-  });
+  }));
 }
 
 export async function deleteOrderItem(
@@ -259,7 +260,7 @@ export async function deleteOrderItem(
     }
   }
 
-  return db.$transaction(async (tx) => {
+  return withTransactionRetry(() => db.$transaction(async (tx) => {
     if (!input.expectedUpdatedAt) {
       await orderItemsRepository.lockOrderForUpdate(tx, input.orderId);
     }
@@ -331,7 +332,7 @@ export async function deleteOrderItem(
     }
 
     return checkoutRepository.findCreatedOrder(tx, order.id);
-  });
+  }));
 }
 
 export async function getOrderItems(

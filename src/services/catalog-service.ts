@@ -3,13 +3,14 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../domain/app-error";
 import { parseCreateCatalogInput, parseUpdateDishInput, parseDishIdInput, parseSearchDishesInput, parseCategoryMenuInput } from "../domain/catalog-input";
+import { withTransactionRetry } from "./tx-retry";
 import { prisma } from "../repositories/db";
 import * as catalog from "../repositories/catalog-repository";
 
 export async function createCategoryWithDishes(value: unknown, db: PrismaClient = prisma) {
   const input = parseCreateCatalogInput(value);
   try {
-    return await db.$transaction(async (tx) => {
+    return await withTransactionRetry(() => db.$transaction(async (tx) => {
       const category = await catalog.createCategory(tx, input.categoryName);
       for (const dish of input.dishes) {
         const restaurant = await catalog.findRestaurant(tx, dish.restaurantId);
@@ -17,7 +18,7 @@ export async function createCategoryWithDishes(value: unknown, db: PrismaClient 
         await catalog.createDish(tx, category.id, dish);
       }
       return catalog.findCategoryWithDishes(tx, category.id);
-    });
+    }));
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") throw new AppError("CATEGORY_ALREADY_EXISTS", 409);

@@ -10,6 +10,7 @@ import {
 } from "../domain/customer-account-input";
 import { isRecord, positiveInteger } from "../domain/order-input";
 import { prisma } from "../repositories/db";
+import { withTransactionRetry } from "./tx-retry";
 import { findCustomer } from "../repositories/checkout-repository";
 import * as accounts from "../repositories/customer-account-repository";
 import { checkoutInTransaction } from "./checkout-service";
@@ -30,7 +31,9 @@ export async function registerWithFirstOrder(value: unknown, db: PrismaClient = 
   if (!customer) throw new AppError("EMAIL_ALREADY_EXISTS", 409);
   try {
     const firstOrder = { ...input.firstOrder, customerId: customer.id };
-    const order = await db.$transaction((tx) => checkoutInTransaction(tx, firstOrder));
+    const order = await withTransactionRetry(() =>
+      db.$transaction((tx) => checkoutInTransaction(tx, firstOrder)),
+    );
     return { customer, order };
   } catch (error) {
     await db.customer.deleteMany({ where: { id: customer.id, orders: { none: {} } } });
