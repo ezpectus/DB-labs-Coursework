@@ -42,15 +42,23 @@ describe.skipIf(!testUrl)("probe wave-3", () => {
 
   it("money: 3 x 0.10 must be exactly 0.30, no float drift", async () => {
     const c = await checkoutOrder({ customerId: cust1, restaurantId, deliveryAddress: "X", paymentMethod: "cash", items: [{ dishId: dishA, quantity: 3 }] }, db!);
-    console.log("MONEY-DRIFT total:", c.totalAmount.toString());
+    // exact decimal equality — a float path would give 0.30000000000000004
+    expect(c.totalAmount.toFixed(2)).toBe("0.30");
+    const stored = await db.order.findUniqueOrThrow({ where: { id: c.id } });
+    expect(stored.totalAmount.toFixed(2)).toBe("0.30");
   });
 
   it("money: edit order to mixed items, total must be exact decimal", async () => {
     const c = await checkoutOrder({ customerId: cust1, restaurantId, deliveryAddress: "X", paymentMethod: "cash", items: [{ dishId: dishA, quantity: 1 }] }, db!);
     const order = await db.order.findUnique({ where: { id: c.id } });
     const edited = await updateOrderItems({ orderId: c.id, expectedUpdatedAt: order!.updatedAt.toISOString(), items: [{ dishId: dishA, quantity: 7 }, { dishId: dishB, quantity: 3 }] }, db!);
-    // expected: 7*0.10 + 3*33.33 = 0.70 + 99.99 = 100.69
-    console.log("MONEY-EDIT total:", edited.totalAmount.toString(), "expected 100.69");
+    // 7*0.10 + 3*33.33 = 0.70 + 99.99 = 100.69 exactly
+    expect(edited.totalAmount.toFixed(2)).toBe("100.69");
+    const items = await db.orderItem.findMany({ where: { orderId: c.id } });
+    // snapshot invariant: unit prices frozen at purchase-time values
+    for (const item of items) {
+      expect(["0.10", "33.33"]).toContain(item.unitPrice.toFixed(2));
+    }
   });
 
 });

@@ -56,6 +56,11 @@ describe.skipIf(!testUrl)("probe: concurrent checkouts", () => {
     const results = await Promise.allSettled([checkout(cust1, dishA), checkout(cust2, dishA)]);
     const summary = results.map((r) => r.status === "fulfilled" ? "ok" : (r as any).reason?.code ?? "ERR");
     console.log("SAME-DISH:", summary);
+    // stock 5, quantity 1 each — no scarcity, both must survive;
+    // the test pins the inc-009 regression: loser no longer dies on P2028
+    expect(summary).toEqual(["ok", "ok"]);
+    const dish = await db.dish.findUniqueOrThrow({ where: { id: dishA } });
+    expect(dish.stockCount).toBe(3);
   });
 
 
@@ -70,6 +75,9 @@ describe.skipIf(!testUrl)("probe: concurrent checkouts", () => {
       ]);
       const summary = results.map((r) => r.status === "fulfilled" ? "ok" : (r as any).reason?.code ?? "ERR");
       console.log("TWO-CLIENTS:", summary);
+      // control experiment invariant: separate clients never serialize,
+      // both checkouts on different dishes must survive
+      expect(summary).toEqual(["ok", "ok"]);
     } finally {
       await c1.$disconnect();
       await c2.$disconnect();
@@ -80,5 +88,14 @@ describe.skipIf(!testUrl)("probe: concurrent checkouts", () => {
     const results = await Promise.allSettled([checkout(cust1, dishA), checkout(cust1, dishA)]);
     const summary = results.map((r) => r.status === "fulfilled" ? "ok" : (r as any).reason?.code ?? "ERR");
     console.log("DOUBLE-SUBMIT:", summary);
+    // both submissions may legally succeed (no idempotency key by design),
+    // but no 500-class outcome is ever legal, and stock conservation holds:
+    // every created order consumed exactly its quantity
+    expect(summary).not.toContain("ERR");
+    expect(summary).not.toContain("CONCURRENT_TRANSACTION_BUSY");
+    const orderCount = await db.order.count();
+    const dish = await db.dish.findUniqueOrThrow({ where: { id: dishA } });
+    expect(dish.stockCount).toBe(5 - orderCount);
+    expect(dish.stockCount).toBeGreaterThanOrEqual(0);
   });
 });
