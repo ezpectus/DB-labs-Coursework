@@ -12,7 +12,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
-    "test:integration": "vitest run test/integration"
+    "test:integration": "vitest run test/integration --no-file-parallelism"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
