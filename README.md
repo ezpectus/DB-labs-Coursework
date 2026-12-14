@@ -132,6 +132,9 @@ Integration tests для всіх DB-операцій, результатів а
 | [`docs/task-board.md`](docs/task-board.md) | Дошка задач M1-M7 з чекбоксами й станом |
 | [`docs/team-work-plan.md`](docs/team-work-plan.md) | Пакети, власники та графік |
 | [`docs/m1-checkout.md`](docs/m1-checkout.md) | Контракт checkout-транзакції |
+| [`docs/m2-restaurants.md`](docs/m2-restaurants.md) | Ресторан: створення з меню, конкурентно-безпечний профіль, деактивація, каталожні SELECT-и, Q2 |
+| [`docs/m3-delivery.md`](docs/m3-delivery.md) | Кур'єри, машина статусів замовлення, batch-онбординг, Q3 |
+| [`docs/m6-catalog.md`](docs/m6-catalog.md) | Категорії й життєвий цикл страв, пошук, Q7 stock-risk |
 | [`docs/m4-customers.md`](docs/m4-customers.md) | Реєстрація клієнта з першим замовленням, зміна телефону, видалення замовлення з поверненням страв у запас і LTV |
 | [`docs/labs-mapping.md`](docs/labs-mapping.md) | Як концепції лабораторних 1-6 застосовані в курсовій |
 
