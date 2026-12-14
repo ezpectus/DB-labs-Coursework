@@ -63,7 +63,10 @@ export async function listActiveRestaurantsByCuisine(value: unknown, db: PrismaC
 
 export async function getFilteredMenu(value: unknown, db: PrismaClient = prisma) {
   const parsed = input.parseFilteredMenu(value);
-  if (!(await restaurants.findRestaurant(db, parsed.restaurantId))) {
+  const restaurant = await restaurants.findRestaurant(db, parsed.restaurantId);
+  // Неактивний ресторан — це 404, як і в базовому меню M1: два ендпоінти
+  // одного ресурсу не можуть не погодитись між собою.
+  if (!restaurant || !restaurant.isActive) {
     throw new AppError("RESTAURANT_NOT_FOUND", 404);
   }
   return restaurants.findFilteredDishes(db, parsed);

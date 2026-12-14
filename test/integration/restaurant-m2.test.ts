@@ -217,6 +217,15 @@ integrationDescribe("M2 restaurants", () => {
         code: "RESTAURANT_NOT_FOUND",
       });
     });
+
+    it("treats inactive restaurant as not found, same as the base menu endpoint", async () => {
+      const r = await restaurant();
+      await dish(r.id, "A", "30.00");
+      await service.deactivateRestaurant({ restaurantId: r.id }, client);
+      await expect(service.getFilteredMenu({ restaurantId: r.id }, client)).rejects.toMatchObject({
+        code: "RESTAURANT_NOT_FOUND",
+      });
+    });
   });
 
   describe("M2.6 top dishes", () => {
