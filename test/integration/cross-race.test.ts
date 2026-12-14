@@ -50,7 +50,11 @@ describe.skipIf(!testUrl)("probe wave-2", () => {
     const dish = await db.dish.findUnique({ where: { id: dishA } });
     const orders = await db.order.count();
     console.log("OVERSELL:", summary, "stock:", dish?.stockCount, "orders:", orders);
-    expect(dish!.stockCount).toBeGreaterThanOrEqual(0);
+    // deterministic invariants: exactly one winner, honest loss, zero stock
+    expect(summary.filter((x) => x === "ok")).toHaveLength(1);
+    expect(summary.filter((x) => x === "INSUFFICIENT_STOCK")).toHaveLength(1);
+    expect(dish!.stockCount).toBe(0);
+    expect(orders).toBe(1);
   });
 
   it("confirm vs cancel race on same order", async () => {
@@ -62,6 +66,16 @@ describe.skipIf(!testUrl)("probe wave-2", () => {
     const summary = results.map((r) => r.status === "fulfilled" ? "ok" : (r as any).reason?.code ?? "ERR");
     const order = await db.order.findUnique({ where: { id: c.id } });
     console.log("CONFIRM-VS-CANCEL:", summary, "final:", order?.status);
+    // exactly one transition wins; loser reads the honest 409; the final
+    // status is exactly one of the two — never a merged or lost state
+    expect(summary.filter((x) => x === "ok")).toHaveLength(1);
+    expect(summary.filter((x) => x === "STALE_ORDER_STATUS")).toHaveLength(1);
+    expect(["confirmed", "cancelled"]).toContain(order!.status);
+    // compensation conservation: if cancel won, the stock is back
+    if (order!.status === "cancelled") {
+      const dish = await db.dish.findUniqueOrThrow({ where: { id: dishA } });
+      expect(dish.stockCount).toBe(1);
+    }
   });
 
 
@@ -71,9 +85,8 @@ describe.skipIf(!testUrl)("probe wave-2", () => {
     await transitionOrderStatus({ orderId: c.id, expectedStatus: "created", nextStatus: "cancelled" }, db!);
     const after = await db.dish.findUnique({ where: { id: dishA } });
     console.log("STOCK-ON-CANCEL: before-checkout=1 after-cancel:", after?.stockCount);
-    if (after!.stockCount !== 1) {
-      console.log("INVENTORY-LEAK-CONFIRMED: stock not restored on cancel");
-    }
+    // hard assertion — the pre-fix version only PRINTED the leak
+    expect(after!.stockCount).toBe(1);
   });
 
   it("edit items vs confirm race: edit must not land on confirmed order", async () => {
@@ -87,5 +100,15 @@ describe.skipIf(!testUrl)("probe wave-2", () => {
     const summary = results.map((r) => r.status === "fulfilled" ? "ok" : (r as any).reason?.code ?? "ERR");
     const final = await db.order.findUnique({ where: { id: c.id }, include: { items: true } });
     console.log("EDIT-VS-CONFIRM:", summary, "status:", final?.status, "items:", final?.items.length);
+    // no 500-class outcomes are ever legal in this race
+    expect(summary).not.toContain("ERR");
+    expect(summary).not.toContain("CONCURRENT_TRANSACTION_BUSY");
+    // legal serializations only: edit-then-confirm (both ok) or
+    // confirm-then-edit (edit rejected, items unchanged)
+    const editOutcome = summary[0];
+    if (editOutcome !== "ok") {
+      expect(["ORDER_NOT_EDITABLE", "STALE_ORDER_STATUS", "OPTIMISTIC_LOCK_CONFLICT"]).toContain(editOutcome);
+      expect(final!.items.every((item) => item.dishId === dishA)).toBe(true);
+    }
   });
 });

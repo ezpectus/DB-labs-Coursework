@@ -15,13 +15,13 @@ export function queryMonthlyRevenue(db: PrismaClient) {
     SELECT
       r.id AS restaurant_id,
       r.name AS restaurant_name,
-      DATE_TRUNC('month', o.created_at) AS month,
+      DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC') AS month,
       COUNT(o.id)::int AS order_count,
       SUM(o.total_amount) AS revenue
     FROM orders o
     JOIN restaurants r ON r.id = o.restaurant_id
     WHERE o.status = 'delivered'
-    GROUP BY r.id, r.name, DATE_TRUNC('month', o.created_at)
+    GROUP BY r.id, r.name, DATE_TRUNC('month', o.created_at AT TIME ZONE 'UTC')
     ORDER BY month DESC, revenue DESC
   `);
 }

@@ -1,5 +1,8 @@
 # Схема бази даних
 
+> Актуально станом на 13.12.2026 (міграція 3/3: вирівнювання CHECK
+> статусів з канонічною машиною). Попередній снапшот — 06.12.
+
 PostgreSQL 17, вісім пов'язаних таблиць. Міграції — `prisma/migrations/`,
 накатуються `prisma migrate deploy` (у docker-entrypoint автоматично).
 
@@ -158,7 +161,20 @@ erDiagram
 | customer_id | int | FK customers, ON DELETE RESTRICT |
 | restaurant_id | int | FK restaurants, ON DELETE RESTRICT |
 | courier_id | int | nullable, FK couriers, ON DELETE SET NULL |
-| status | varchar(20) | default 'created' |
+| status | varchar(20) | default 'created', CHECK `orders_status_valid` |
+
+**Канонічна машина статусів** (джерело правди — `src/domain/order-status.ts`,
+у базі дзеркалиться CHECK-констрейнтом, вирівняні міграцією 13.12 після
+інциденту дрейфу з реліковим `cooking`):
+
+```
+created → confirmed → on_the_way → delivered
+created/confirmed → cancelled
+```
+
+Переходи виконуються лише умовним UPDATE з `expectedStatus` у WHERE —
+тому гонка confirm-vs-cancel дає рівно одного переможця, а програвший
+отримує чесний 409 STALE_ORDER_STATUS, не перезапис чужого рішення.
 | payment_method | varchar(20) | not null ('cash'/'card') |
 | total_amount | numeric(10,2) | not null |
 | delivery_address | varchar(255) | not null |

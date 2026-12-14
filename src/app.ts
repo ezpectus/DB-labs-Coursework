@@ -19,6 +19,11 @@ export function createApp() {
   app.get("/openapi.json", (_req, res) => {
     res.json(openapiDocument);
   });
+  // JSON-404 для невідомих маршрутів: без цього express відповідав
+  // HTML-сторінкою, ламаючи єдиний формат помилок {error: CODE} (inc-012).
+  app.use((_req, res) => {
+    res.status(404).json({ error: "NOT_FOUND" });
+  });
   app.use(errorHandler);
   return app;
 }

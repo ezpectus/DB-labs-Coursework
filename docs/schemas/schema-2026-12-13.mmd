@@ -1,0 +1,72 @@
+erDiagram
+    customers ||--o{ orders : places
+    restaurants ||--o{ orders : fulfills
+    restaurants ||--o{ dishes : offers
+    couriers ||--o{ orders : delivers
+    dish_categories ||--o{ dishes : groups
+    orders ||--|{ order_items : contains
+    dishes ||--o{ order_items : "ordered as"
+    orders ||--o| payments : "paid by"
+
+    customers {
+        int id PK
+        varchar full_name
+        varchar email UK
+        varchar phone
+        timestamptz created_at
+        timestamptz deleted_at
+    }
+    restaurants {
+        int id PK
+        varchar name
+        varchar city
+        varchar cuisine_type
+        boolean is_active
+        timestamptz created_at
+    }
+    dish_categories {
+        int id PK
+        varchar name UK
+    }
+    dishes {
+        int id PK
+        int restaurant_id FK
+        int category_id FK
+        varchar name
+        numeric price
+        int stock_count
+        boolean is_available
+    }
+    couriers {
+        int id PK
+        varchar full_name
+        varchar phone UK
+        varchar vehicle_type
+        boolean is_active
+    }
+    orders {
+        int id PK
+        int customer_id FK
+        int restaurant_id FK
+        int courier_id FK
+        varchar status
+        varchar payment_method
+        numeric total_amount
+        varchar delivery_address
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    order_items {
+        int order_id PK,FK
+        int dish_id PK,FK
+        int quantity
+        numeric unit_price
+    }
+    payments {
+        int id PK
+        int order_id FK, UK
+        numeric amount
+        varchar method
+        varchar status
+        timestamptz created_at
+    }

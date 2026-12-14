@@ -683,6 +683,25 @@ integrationDescribe("M7 order items & reorder", () => {
     });
   });
 
+  describe("inc-015 contract: version token readable", () => {
+    it("GET order items exposes updatedAt so clients can edit pre-existing orders", async () => {
+      const order = await checkoutOrder(
+        {
+          customerId,
+          restaurantId,
+          items: [{ dishId: firstDishId, quantity: 1 }],
+          paymentMethod: "cash",
+          deliveryAddress: "Addr",
+        },
+        db!,
+      );
+      const view = await getOrderItems({ orderId: order.id }, db!);
+      // without this token the optimistic-edit endpoint is uncallable
+      // for any order the client did not just create itself
+      expect((view as { updatedAt?: unknown }).updatedAt).toBeDefined();
+    });
+  });
+
   describe("Q6 getCustomerRetention", () => {
     it("computes cohort retention rate and average days to second delivered order", async () => {
       const oneTimeCustomer = await db!.customer.create({
@@ -750,6 +769,39 @@ integrationDescribe("M7 order items & reorder", () => {
           avgDaysToSecondOrder: "10",
         },
       ]);
+    });
+
+    it("does not re-cohort customers whose first order predates the window", async () => {
+      // inc-014 regression: a May customer with June/July repeats must NOT
+      // become a "new" June cohort member — cohorts are first-EVER order months.
+      const earlyBird = await db!.customer.create({
+        data: { fullName: "Early Bird", email: "earlybird@example.test" },
+      });
+      const mk = (at: string) => ({
+        customerId: earlyBird.id,
+        restaurantId,
+        status: "delivered",
+        paymentMethod: "cash",
+        totalAmount: "5.00",
+        deliveryAddress: "Addr",
+        createdAt: new Date(at),
+      });
+      await db!.order.createMany({
+        data: [
+          mk("2026-05-15T10:00:00.000Z"),
+          mk("2026-06-10T10:00:00.000Z"),
+          mk("2026-07-05T10:00:00.000Z"),
+        ],
+      });
+
+      const cohorts = await getCustomerRetention(
+        {
+          from: "2026-06-01T00:00:00.000Z",
+          to: "2026-08-01T00:00:00.000Z",
+        },
+        db!,
+      );
+      expect(cohorts).toEqual([]);
     });
   });
 });
