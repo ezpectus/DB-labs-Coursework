@@ -100,13 +100,13 @@ integrationDescribe("courier assignment race", () => {
 
     await db!.order.update({ where: { id: order.id }, data: { status: "cancelled" } });
     await expect(assignCourier({ orderId: order.id, courierId: courierA.id }, db!)).rejects.toMatchObject({
-      code: "ORDER_NOT_ASSIGNABLE",
+      code: "ORDER_NOT_DISPATCHABLE",
       statusCode: 409,
     });
 
     await db!.order.update({ where: { id: order.id }, data: { status: "delivered" } });
     await expect(assignCourier({ orderId: order.id, courierId: courierA.id }, db!)).rejects.toMatchObject({
-      code: "ORDER_NOT_ASSIGNABLE",
+      code: "ORDER_NOT_DISPATCHABLE",
       statusCode: 409,
     });
 

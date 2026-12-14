@@ -1,6 +1,7 @@
 // Owner: Denys Stepanenko (@ezpectus)
 // Files: src/repositories/courier-repository.ts
 import { Prisma } from "@prisma/client";
+import { WAITING_COURIER_STATUSES } from "../domain/delivery-input";
 
 type Transaction = Prisma.TransactionClient;
 
@@ -24,7 +25,11 @@ export function assignCourierIfUnassigned(
   courierId: number,
 ) {
   return db.order.updateMany({
-    where: { id: orderId, courierId: null, status: { in: ["created", "confirmed"] } },
+    where: {
+      id: orderId,
+      courierId: null,
+      status: { in: [...WAITING_COURIER_STATUSES] },
+    },
     data: { courierId },
   });
 }

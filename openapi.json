@@ -5,7 +5,11 @@
     "version": "0.1.0",
     "description": "KPI databases coursework — food delivery backend. Base layer: checkout, courier assignment, customer soft-delete, menu, order history, revenue analytics. Payment endpoints (M5 package) implemented by @konkusandrey-gif; their OpenAPI documentation written by the team lead as integration help."
   },
-  "servers": [{ "url": "http://localhost:3000/api" }],
+  "servers": [
+    {
+      "url": "http://localhost:3000/api"
+    }
+  ],
   "paths": {
     "/categories/batch": {
       "post": {
@@ -315,52 +319,109 @@
             "application/json": {
               "schema": {
                 "allOf": [
-                  { "$ref": "#/components/schemas/CheckoutDetails" },
-                  { "type": "object", "required": ["customerId"], "properties": { "customerId": { "type": "integer", "minimum": 1 } } }
+                  {
+                    "$ref": "#/components/schemas/CheckoutDetails"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "customerId"
+                    ],
+                    "properties": {
+                      "customerId": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
                 ]
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "Order created with items; card orders carry a pending payment" },
-          "400": { "description": "Invalid input (INVALID_* error code)" },
-          "404": { "description": "CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
-          "409": { "description": "INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+          "201": {
+            "description": "Order created with items; card orders carry a pending payment"
+          },
+          "400": {
+            "description": "Invalid input (INVALID_* error code)"
+          },
+          "404": {
+            "description": "CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND"
+          },
+          "409": {
+            "description": "INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH"
+          }
         }
       }
     },
     "/orders/{orderId}/courier": {
       "post": {
         "summary": "Assign a courier — race-safe conditional update",
-        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["courierId"],
-                "properties": { "courierId": { "type": "integer" } }
+                "required": [
+                  "courierId"
+                ],
+                "properties": {
+                  "courierId": {
+                    "type": "integer"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Courier assigned" },
-          "404": { "description": "ORDER_NOT_FOUND / COURIER_NOT_FOUND" },
-          "409": { "description": "ORDER_ALREADY_ASSIGNED" }
+          "200": {
+            "description": "Courier assigned"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND / COURIER_NOT_FOUND"
+          },
+          "409": {
+            "description": "ORDER_ALREADY_ASSIGNED / ORDER_NOT_DISPATCHABLE"
+          }
         }
       }
     },
     "/customers/{customerId}": {
       "delete": {
         "summary": "Soft-delete a customer — order history is preserved",
-        "parameters": [{ "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Customer soft-deleted" },
-          "404": { "description": "CUSTOMER_NOT_FOUND" },
-          "409": { "description": "CUSTOMER_ALREADY_DELETED" }
+          "200": {
+            "description": "Customer soft-deleted"
+          },
+          "404": {
+            "description": "CUSTOMER_NOT_FOUND"
+          },
+          "409": {
+            "description": "CUSTOMER_ALREADY_DELETED"
+          }
         }
       }
     },
@@ -368,13 +429,39 @@
       "get": {
         "summary": "Paginated order history, newest first",
         "parameters": [
-          { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 50
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Page of orders with total count" },
-          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_PAGE / INVALID_LIMIT" }
+          "200": {
+            "description": "Page of orders with total count"
+          },
+          "400": {
+            "description": "INVALID_CUSTOMER_ID / INVALID_PAGE / INVALID_LIMIT"
+          }
         }
       }
     },
@@ -382,18 +469,37 @@
       "get": {
         "summary": "Restaurant menu with categories, available dishes only",
         "parameters": [
-          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "categoryId", "in": "query", "schema": { "type": "integer" } }
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Menu dishes with joined category names" },
-          "404": { "description": "RESTAURANT_NOT_FOUND" }
+          "200": {
+            "description": "Menu dishes with joined category names"
+          },
+          "404": {
+            "description": "RESTAURANT_NOT_FOUND"
+          }
         }
       }
     },
     "/restaurants": {
       "post": {
-        "tags": ["M2 Restaurants"],
+        "tags": [
+          "M2 Restaurants"
+        ],
         "summary": "M2.1 — create restaurant with initial menu atomically (2-50 dishes, rollback leaves zero rows)",
         "requestBody": {
           "required": true,
@@ -401,21 +507,58 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "city", "dishes"],
+                "required": [
+                  "name",
+                  "city",
+                  "dishes"
+                ],
                 "properties": {
-                  "name": { "type": "string", "maxLength": 120 },
-                  "city": { "type": "string", "maxLength": 100 },
-                  "cuisineType": { "type": ["string", "null"], "maxLength": 50 },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "cuisineType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  },
                   "dishes": {
-                    "type": "array", "minItems": 2, "maxItems": 50,
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 50,
                     "items": {
                       "type": "object",
-                      "required": ["name", "price", "stockCount"],
+                      "required": [
+                        "name",
+                        "price",
+                        "stockCount"
+                      ],
                       "properties": {
-                        "name": { "type": "string", "maxLength": 120 },
-                        "price": { "type": "string", "pattern": "^\\d{1,8}(\\.\\d{1,2})?$" },
-                        "stockCount": { "type": "integer", "minimum": 0 },
-                        "categoryId": { "type": ["integer", "null"], "minimum": 1 }
+                        "name": {
+                          "type": "string",
+                          "maxLength": 120
+                        },
+                        "price": {
+                          "type": "string",
+                          "pattern": "^\\d{1,8}(\\.\\d{1,2})?$"
+                        },
+                        "stockCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "categoryId": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1
+                        }
                       }
                     }
                   }
@@ -425,31 +568,77 @@
           }
         },
         "responses": {
-          "201": { "description": "Restaurant created with dishes" },
-          "400": { "description": "INVALID_* validation codes" },
-          "404": { "description": "DISH_CATEGORY_NOT_FOUND" }
+          "201": {
+            "description": "Restaurant created with dishes"
+          },
+          "400": {
+            "description": "INVALID_* validation codes"
+          },
+          "404": {
+            "description": "DISH_CATEGORY_NOT_FOUND"
+          }
         }
       },
       "get": {
-        "tags": ["M2 Restaurants"],
+        "tags": [
+          "M2 Restaurants"
+        ],
         "summary": "M2.4 — list active restaurants by cuisine, case-insensitive exact match, paginated",
         "parameters": [
-          { "name": "cuisine", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 50 } },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+          {
+            "name": "cuisine",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "items/total/page/limit, sorted by name then id" },
-          "400": { "description": "INVALID_CUISINE_TYPE / INVALID_PAGE / INVALID_LIMIT" }
+          "200": {
+            "description": "items/total/page/limit, sorted by name then id"
+          },
+          "400": {
+            "description": "INVALID_CUISINE_TYPE / INVALID_PAGE / INVALID_LIMIT"
+          }
         }
       }
     },
     "/restaurants/{restaurantId}/profile": {
       "patch": {
-        "tags": ["M2 Restaurants"],
+        "tags": [
+          "M2 Restaurants"
+        ],
         "summary": "M2.2 — conditional profile update: expected values act as optimistic-lock gate, exactly one concurrent winner",
         "parameters": [
-          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -457,70 +646,177 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["restaurantId", "expectedName", "expectedCity", "expectedCuisineType", "name", "city", "cuisineType"],
+                "required": [
+                  "restaurantId",
+                  "expectedName",
+                  "expectedCity",
+                  "expectedCuisineType",
+                  "name",
+                  "city",
+                  "cuisineType"
+                ],
                 "properties": {
-                  "restaurantId": { "type": "integer", "minimum": 1 },
-                  "expectedName": { "type": "string" },
-                  "expectedCity": { "type": "string" },
-                  "expectedCuisineType": { "type": ["string", "null"] },
-                  "name": { "type": "string", "maxLength": 120 },
-                  "city": { "type": "string", "maxLength": 100 },
-                  "cuisineType": { "type": ["string", "null"], "maxLength": 50 }
+                  "restaurantId": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "expectedName": {
+                    "type": "string"
+                  },
+                  "expectedCity": {
+                    "type": "string"
+                  },
+                  "expectedCuisineType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "cuisineType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Updated restaurant" },
-          "400": { "description": "NO_RESTAURANT_CHANGE / INVALID_*" },
-          "404": { "description": "RESTAURANT_NOT_FOUND (missing or inactive)" },
-          "409": { "description": "STALE_RESTAURANT_UPDATE — expected values no longer match" }
+          "200": {
+            "description": "Updated restaurant"
+          },
+          "400": {
+            "description": "NO_RESTAURANT_CHANGE / INVALID_*"
+          },
+          "404": {
+            "description": "RESTAURANT_NOT_FOUND (missing or inactive)"
+          },
+          "409": {
+            "description": "STALE_RESTAURANT_UPDATE — expected values no longer match"
+          }
         }
       }
     },
     "/restaurants/{restaurantId}": {
       "delete": {
-        "tags": ["M2 Restaurants"],
+        "tags": [
+          "M2 Restaurants"
+        ],
         "summary": "M2.3 — deactivate restaurant (soft): open deliveries finish, order history fully preserved",
         "parameters": [
-          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Deactivated restaurant row" },
-          "404": { "description": "RESTAURANT_NOT_FOUND" },
-          "409": { "description": "RESTAURANT_ALREADY_INACTIVE" }
+          "200": {
+            "description": "Deactivated restaurant row"
+          },
+          "404": {
+            "description": "RESTAURANT_NOT_FOUND"
+          },
+          "409": {
+            "description": "RESTAURANT_ALREADY_INACTIVE"
+          }
         }
       }
     },
     "/restaurants/{restaurantId}/menu/filtered": {
       "get": {
-        "tags": ["M2 Restaurants"],
+        "tags": [
+          "M2 Restaurants"
+        ],
         "summary": "M2.5 — available dishes of the restaurant filtered by category and exact-decimal price range",
         "parameters": [
-          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "categoryId", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
-          { "name": "minPrice", "in": "query", "schema": { "type": "string", "pattern": "^\\d{1,8}(\\.\\d{1,2})?$" } },
-          { "name": "maxPrice", "in": "query", "schema": { "type": "string", "pattern": "^\\d{1,8}(\\.\\d{1,2})?$" } }
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,8}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,8}(\\.\\d{1,2})?$"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Dishes sorted by price then id" },
-          "400": { "description": "INVALID_PRICE_RANGE / INVALID_*" },
-          "404": { "description": "RESTAURANT_NOT_FOUND" }
+          "200": {
+            "description": "Dishes sorted by price then id"
+          },
+          "400": {
+            "description": "INVALID_PRICE_RANGE / INVALID_*"
+          },
+          "404": {
+            "description": "RESTAURANT_NOT_FOUND"
+          }
         }
       }
     },
     "/analytics/top-dishes": {
       "get": {
-        "tags": ["M2 Restaurants"],
+        "tags": [
+          "M2 Restaurants"
+        ],
         "summary": "Q2 — top-3 dishes in category by quantity sold, delivered orders only; ties broken by revenue then id",
         "parameters": [
-          { "name": "categoryId", "in": "query", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "dishId/dishName/totalQty/totalRevenue (exact decimal string)" },
-          "400": { "description": "INVALID_CATEGORY_ID" },
-          "404": { "description": "CATEGORY_NOT_FOUND" }
+          "200": {
+            "description": "dishId/dishName/totalQty/totalRevenue (exact decimal string)"
+          },
+          "400": {
+            "description": "INVALID_CATEGORY_ID"
+          },
+          "404": {
+            "description": "CATEGORY_NOT_FOUND"
+          }
         }
       }
     },
@@ -533,12 +829,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["orderIds"],
+                "required": [
+                  "orderIds"
+                ],
                 "properties": {
                   "orderIds": {
                     "type": "array",
                     "minItems": 1,
-                    "items": { "type": "integer", "minimum": 1 }
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
                   }
                 }
               }
@@ -546,21 +847,44 @@
           }
         },
         "responses": {
-          "201": { "description": "Paid cash payments created for every order in the batch" },
-          "400": { "description": "INVALID_ORDER_IDS / INVALID_ORDER_ID / DUPLICATE_ORDER_ID" },
-          "404": { "description": "ORDER_NOT_FOUND — some order id does not exist" },
-          "409": { "description": "ORDER_NOT_CASH / ORDER_NOT_DELIVERED / PAYMENT_ALREADY_EXISTS — whole batch rolls back" }
+          "201": {
+            "description": "Paid cash payments created for every order in the batch"
+          },
+          "400": {
+            "description": "INVALID_ORDER_IDS / INVALID_ORDER_ID / DUPLICATE_ORDER_ID"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND — some order id does not exist"
+          },
+          "409": {
+            "description": "ORDER_NOT_CASH / ORDER_NOT_DELIVERED / PAYMENT_ALREADY_EXISTS — whole batch rolls back"
+          }
         }
       }
     },
     "/payments/{paymentId}/refund": {
       "post": {
         "summary": "Refund a paid payment — race-safe conditional update",
-        "parameters": [{ "name": "paymentId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Payment marked refunded" },
-          "404": { "description": "PAYMENT_NOT_FOUND" },
-          "409": { "description": "PAYMENT_ALREADY_REFUNDED / PAYMENT_NOT_PAID — concurrent refund loses" }
+          "200": {
+            "description": "Payment marked refunded"
+          },
+          "404": {
+            "description": "PAYMENT_NOT_FOUND"
+          },
+          "409": {
+            "description": "PAYMENT_ALREADY_REFUNDED / PAYMENT_NOT_PAID — concurrent refund loses"
+          }
         }
       }
     },
@@ -568,14 +892,36 @@
       "delete": {
         "summary": "Delete a stale pending payment — cancelled order or older than the threshold",
         "parameters": [
-          { "name": "paymentId", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "olderThanMinutes", "in": "query", "schema": { "type": "integer", "minimum": 1 } }
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "olderThanMinutes",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Pending payment hard-deleted" },
-          "400": { "description": "INVALID_PAYMENT_ID / INVALID_OLDER_THAN_MINUTES" },
-          "404": { "description": "PAYMENT_NOT_FOUND" },
-          "409": { "description": "PAYMENT_NOT_PENDING / PAYMENT_NOT_STALE" }
+          "200": {
+            "description": "Pending payment hard-deleted"
+          },
+          "400": {
+            "description": "INVALID_PAYMENT_ID / INVALID_OLDER_THAN_MINUTES"
+          },
+          "404": {
+            "description": "PAYMENT_NOT_FOUND"
+          },
+          "409": {
+            "description": "PAYMENT_NOT_PENDING / PAYMENT_NOT_STALE"
+          }
         }
       }
     },
@@ -583,14 +929,55 @@
       "get": {
         "summary": "Paginated payments, filterable by method and status",
         "parameters": [
-          { "name": "method", "in": "query", "schema": { "type": "string", "enum": ["cash", "card"] } },
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] } },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+          {
+            "name": "method",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "card"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "failed",
+                "refunded"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 50
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Page of payments with total count" },
-          "400": { "description": "INVALID_PAYMENT_METHOD / INVALID_PAYMENT_STATUS / INVALID_PAGE / INVALID_LIMIT" }
+          "200": {
+            "description": "Page of payments with total count"
+          },
+          "400": {
+            "description": "INVALID_PAYMENT_METHOD / INVALID_PAYMENT_STATUS / INVALID_PAGE / INVALID_LIMIT"
+          }
         }
       }
     },
@@ -598,15 +985,61 @@
       "get": {
         "summary": "Paginated orders joined with payment status, filterable by period",
         "parameters": [
-          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" } },
-          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" } },
-          { "name": "paymentStatus", "in": "query", "schema": { "type": "string", "enum": ["pending", "paid", "failed", "refunded", "unpaid"] } },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "paymentStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "failed",
+                "refunded",
+                "unpaid"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 50
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Page of orders with payment status (unpaid when no payment row exists)" },
-          "400": { "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE / INVALID_PAYMENT_STATUS / INVALID_PAGE / INVALID_LIMIT" }
+          "200": {
+            "description": "Page of orders with payment status (unpaid when no payment row exists)"
+          },
+          "400": {
+            "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE / INVALID_PAYMENT_STATUS / INVALID_PAGE / INVALID_LIMIT"
+          }
         }
       }
     },
@@ -614,7 +1047,9 @@
       "get": {
         "summary": "Q1 — monthly revenue per restaurant, delivered orders only",
         "responses": {
-          "200": { "description": "Rows grouped by restaurant and month, newest month first" }
+          "200": {
+            "description": "Rows grouped by restaurant and month, newest month first"
+          }
         }
       }
     },
@@ -622,7 +1057,9 @@
       "get": {
         "summary": "Q5 — average check per restaurant and month, with overall restaurant average via window function",
         "responses": {
-          "200": { "description": "Rows grouped by restaurant and month with rounded average check" }
+          "200": {
+            "description": "Rows grouped by restaurant and month with rounded average check"
+          }
         }
       }
     },
@@ -630,18 +1067,38 @@
       "get": {
         "summary": "List line items of a specific order with dish details and line totals",
         "parameters": [
-          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Order summary and line items" },
-          "400": { "description": "INVALID_ORDER_ID" },
-          "404": { "description": "ORDER_NOT_FOUND" }
+          "200": {
+            "description": "Order summary and line items"
+          },
+          "400": {
+            "description": "INVALID_ORDER_ID"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
+          }
         }
       },
       "put": {
         "summary": "Update items of a created order — atomic stock sync and updated_at optimistic lock",
         "parameters": [
-          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -649,18 +1106,32 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["expectedUpdatedAt", "items"],
+                "required": [
+                  "expectedUpdatedAt",
+                  "items"
+                ],
                 "properties": {
-                  "expectedUpdatedAt": { "type": "string", "format": "date-time" },
+                  "expectedUpdatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
                   "items": {
                     "type": "array",
                     "minItems": 1,
                     "items": {
                       "type": "object",
-                      "required": ["dishId", "quantity"],
+                      "required": [
+                        "dishId",
+                        "quantity"
+                      ],
                       "properties": {
-                        "dishId": { "type": "integer" },
-                        "quantity": { "type": "integer", "minimum": 1 }
+                        "dishId": {
+                          "type": "integer"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
                       }
                     }
                   }
@@ -670,10 +1141,18 @@
           }
         },
         "responses": {
-          "200": { "description": "Order items updated, stock and total recalculated" },
-          "400": { "description": "INVALID_ORDER_ID / INVALID_EXPECTED_UPDATED_AT / INVALID_ITEMS / DUPLICATE_DISH" },
-          "404": { "description": "ORDER_NOT_FOUND / DISH_NOT_FOUND" },
-          "409": { "description": "ORDER_NOT_EDITABLE / ORDER_ALREADY_PAID / STALE_ORDER_UPDATE / INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+          "200": {
+            "description": "Order items updated, stock and total recalculated"
+          },
+          "400": {
+            "description": "INVALID_ORDER_ID / INVALID_EXPECTED_UPDATED_AT / INVALID_ITEMS / DUPLICATE_DISH"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND / DISH_NOT_FOUND"
+          },
+          "409": {
+            "description": "ORDER_NOT_EDITABLE / ORDER_ALREADY_PAID / STALE_ORDER_UPDATE / INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH"
+          }
         }
       }
     },
@@ -681,15 +1160,45 @@
       "delete": {
         "summary": "Delete one line item (dishId) from an unpaid created order and restore stock",
         "parameters": [
-          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "itemId", "in": "path", "required": true, "schema": { "type": "integer" }, "description": "Dish ID of the line item" },
-          { "name": "expectedUpdatedAt", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Dish ID of the line item"
+          },
+          {
+            "name": "expectedUpdatedAt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Line item removed, stock restored, total recalculated" },
-          "400": { "description": "INVALID_ORDER_ID / INVALID_DISH_ID / INVALID_EXPECTED_UPDATED_AT" },
-          "404": { "description": "ORDER_NOT_FOUND / ORDER_ITEM_NOT_FOUND" },
-          "409": { "description": "ORDER_NOT_EDITABLE / ORDER_ALREADY_PAID / LAST_ORDER_ITEM_FORBIDDEN / STALE_ORDER_UPDATE" }
+          "200": {
+            "description": "Line item removed, stock restored, total recalculated"
+          },
+          "400": {
+            "description": "INVALID_ORDER_ID / INVALID_DISH_ID / INVALID_EXPECTED_UPDATED_AT"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND / ORDER_ITEM_NOT_FOUND"
+          },
+          "409": {
+            "description": "ORDER_NOT_EDITABLE / ORDER_ALREADY_PAID / LAST_ORDER_ITEM_FORBIDDEN / STALE_ORDER_UPDATE"
+          }
         }
       }
     },
@@ -697,7 +1206,14 @@
       "post": {
         "summary": "Reorder a delivered order using current dish prices and stock check",
         "parameters": [
-          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -705,21 +1221,41 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["customerId"],
+                "required": [
+                  "customerId"
+                ],
                 "properties": {
-                  "customerId": { "type": "integer" },
-                  "deliveryAddress": { "type": "string" },
-                  "paymentMethod": { "type": "string", "enum": ["cash", "card"] }
+                  "customerId": {
+                    "type": "integer"
+                  },
+                  "deliveryAddress": {
+                    "type": "string"
+                  },
+                  "paymentMethod": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "card"
+                    ]
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "New order created from delivered order items" },
-          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_ORDER_ID / INVALID_DELIVERY_ADDRESS / INVALID_PAYMENT_METHOD" },
-          "404": { "description": "ORDER_NOT_FOUND / CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
-          "409": { "description": "ORDER_NOT_DELIVERED / ORDER_HAS_NO_ITEMS / INSUFFICIENT_STOCK / DISH_UNAVAILABLE" }
+          "201": {
+            "description": "New order created from delivered order items"
+          },
+          "400": {
+            "description": "INVALID_CUSTOMER_ID / INVALID_ORDER_ID / INVALID_DELIVERY_ADDRESS / INVALID_PAYMENT_METHOD"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND / CUSTOMER_NOT_FOUND / RESTAURANT_NOT_FOUND / DISH_NOT_FOUND"
+          },
+          "409": {
+            "description": "ORDER_NOT_DELIVERED / ORDER_HAS_NO_ITEMS / INSUFFICIENT_STOCK / DISH_UNAVAILABLE"
+          }
         }
       }
     },
@@ -727,13 +1263,40 @@
       "get": {
         "summary": "List customer delivered orders for reorder, newest first",
         "parameters": [
-          { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10, "maximum": 50 } },
-          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0, "minimum": 0 } }
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Delivered orders with restaurant and item details" },
-          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_LIMIT / INVALID_OFFSET" }
+          "200": {
+            "description": "Delivered orders with restaurant and item details"
+          },
+          "400": {
+            "description": "INVALID_CUSTOMER_ID / INVALID_LIMIT / INVALID_OFFSET"
+          }
         }
       }
     },
@@ -745,83 +1308,182 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object", "required": ["customer", "firstOrder"],
+                "type": "object",
+                "required": [
+                  "customer",
+                  "firstOrder"
+                ],
                 "properties": {
                   "customer": {
-                    "type": "object", "required": ["fullName", "email"],
+                    "type": "object",
+                    "required": [
+                      "fullName",
+                      "email"
+                    ],
                     "properties": {
-                      "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
-                      "email": { "type": "string", "format": "email", "maxLength": 255 },
-                      "phone": { "$ref": "#/components/schemas/Phone" }
+                      "fullName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                      },
+                      "phone": {
+                        "$ref": "#/components/schemas/Phone"
+                      }
                     }
                   },
-                  "firstOrder": { "$ref": "#/components/schemas/CheckoutDetails" }
+                  "firstOrder": {
+                    "$ref": "#/components/schemas/CheckoutDetails"
+                  }
                 }
               },
               "example": {
-                "customer": { "fullName": "Ірина Лис", "email": "iryna@example.test" },
+                "customer": {
+                  "fullName": "Ірина Лис",
+                  "email": "iryna@example.test"
+                },
                 "firstOrder": {
-                  "restaurantId": 1, "deliveryAddress": "Садова, 8", "paymentMethod": "card",
-                  "items": [{ "dishId": 1, "quantity": 2 }, { "dishId": 2, "quantity": 1 }]
+                  "restaurantId": 1,
+                  "deliveryAddress": "Садова, 8",
+                  "paymentMethod": "card",
+                  "items": [
+                    {
+                      "dishId": 1,
+                      "quantity": 2
+                    },
+                    {
+                      "dishId": 2,
+                      "quantity": 1
+                    }
+                  ]
                 }
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "New customer and first order with line items and a pending payment for card orders" },
-          "400": { "description": "Invalid customer or first-order details" },
-          "404": { "description": "RESTAURANT_NOT_FOUND / DISH_NOT_FOUND" },
-          "409": { "description": "EMAIL_ALREADY_EXISTS / INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH" }
+          "201": {
+            "description": "New customer and first order with line items and a pending payment for card orders"
+          },
+          "400": {
+            "description": "Invalid customer or first-order details"
+          },
+          "404": {
+            "description": "RESTAURANT_NOT_FOUND / DISH_NOT_FOUND"
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_EXISTS / INSUFFICIENT_STOCK / DISH_UNAVAILABLE / DISH_RESTAURANT_MISMATCH"
+          }
         }
       }
     },
     "/customers/{customerId}/contact": {
       "patch": {
         "summary": "Change a customer's phone number",
-        "parameters": [{ "$ref": "#/components/parameters/CustomerId" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CustomerId"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object", "required": ["expectedPhone", "phone"],
+                "type": "object",
+                "required": [
+                  "expectedPhone",
+                  "phone"
+                ],
                 "properties": {
-                  "expectedPhone": { "type": "string", "nullable": true, "maxLength": 40 },
-                  "phone": { "$ref": "#/components/schemas/Phone" }
+                  "expectedPhone": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 40
+                  },
+                  "phone": {
+                    "$ref": "#/components/schemas/Phone"
+                  }
                 }
               },
-              "example": { "expectedPhone": null, "phone": "+380501112233" }
+              "example": {
+                "expectedPhone": null,
+                "phone": "+380501112233"
+              }
             }
           }
         },
         "responses": {
-          "200": { "description": "Return customer ID and new phone number" },
-          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_PHONE / UNCHANGED_PHONE" },
-          "404": { "description": "CUSTOMER_NOT_FOUND" },
-          "409": { "description": "STALE_CUSTOMER_CONTACT" }
+          "200": {
+            "description": "Return customer ID and new phone number"
+          },
+          "400": {
+            "description": "INVALID_CUSTOMER_ID / INVALID_PHONE / UNCHANGED_PHONE"
+          },
+          "404": {
+            "description": "CUSTOMER_NOT_FOUND"
+          },
+          "409": {
+            "description": "STALE_CUSTOMER_CONTACT"
+          }
         }
       }
     },
     "/orders/{orderId}": {
       "delete": {
         "summary": "Delete a cancelled, unpaid order and return its items to stock",
-        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Order deleted and items returned to stock" },
-          "400": { "description": "INVALID_ORDER_ID" },
-          "404": { "description": "ORDER_NOT_FOUND" },
-          "409": { "description": "ORDER_NOT_CANCELLED / ORDER_PAYMENT_PROTECTED" }
+          "200": {
+            "description": "Order deleted and items returned to stock"
+          },
+          "400": {
+            "description": "INVALID_ORDER_ID"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
+          },
+          "409": {
+            "description": "ORDER_NOT_CANCELLED / ORDER_PAYMENT_PROTECTED"
+          }
         }
       }
     },
     "/customers/active": {
       "get": {
         "summary": "All active customers who registered on the specified UTC day",
-        "parameters": [{ "name": "date", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Active customers in order of registration" },
-          "400": { "description": "INVALID_DATE" }
+          "200": {
+            "description": "Active customers in order of registration"
+          },
+          "400": {
+            "description": "INVALID_DATE"
+          }
         }
       }
     },
@@ -829,14 +1491,45 @@
       "get": {
         "summary": "List a customer's orders at one restaurant with their payment status",
         "parameters": [
-          { "$ref": "#/components/parameters/CustomerId" },
-          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+          {
+            "$ref": "#/components/parameters/CustomerId"
+          },
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Orders on this page, total number of matching orders, page number and page size" },
-          "400": { "description": "INVALID_CUSTOMER_ID / INVALID_RESTAURANT_ID / INVALID_PAGE / INVALID_LIMIT" }
+          "200": {
+            "description": "Orders on this page, total number of matching orders, page number and page size"
+          },
+          "400": {
+            "description": "INVALID_CUSTOMER_ID / INVALID_RESTAURANT_ID / INVALID_PAGE / INVALID_LIMIT"
+          }
         }
       }
     },
@@ -851,13 +1544,37 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object", "required": ["customerId", "fullName", "deliveredOrders", "ltv", "tier"],
+                    "type": "object",
+                    "required": [
+                      "customerId",
+                      "fullName",
+                      "deliveredOrders",
+                      "ltv",
+                      "tier"
+                    ],
                     "properties": {
-                      "customerId": { "type": "integer" },
-                      "fullName": { "type": "string" },
-                      "deliveredOrders": { "type": "integer", "minimum": 0 },
-                      "ltv": { "type": "string", "example": "499.99" },
-                      "tier": { "type": "string", "enum": ["new", "regular", "vip"] }
+                      "customerId": {
+                        "type": "integer"
+                      },
+                      "fullName": {
+                        "type": "string"
+                      },
+                      "deliveredOrders": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "ltv": {
+                        "type": "string",
+                        "example": "499.99"
+                      },
+                      "tier": {
+                        "type": "string",
+                        "enum": [
+                          "new",
+                          "regular",
+                          "vip"
+                        ]
+                      }
                     }
                   }
                 }
@@ -867,22 +1584,42 @@
         }
       }
     },
-   "/analytics/customer-retention": {
+    "/analytics/customer-retention": {
       "get": {
         "summary": "Q6 — monthly delivered-order customer retention cohorts and average days to second order",
         "parameters": [
-          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" } },
-          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Monthly retention cohorts ordered chronologically" },
-          "400": { "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE" }
+          "200": {
+            "description": "Monthly retention cohorts ordered chronologically"
+          },
+          "400": {
+            "description": "INVALID_FROM_DATE / INVALID_TO_DATE / INVALID_DATE_RANGE"
+          }
         }
       }
     },
     "/couriers/batch": {
       "post": {
-        "tags": ["M3 Delivery"],
+        "tags": [
+          "M3 Delivery"
+        ],
         "summary": "Batch onboard and optionally dispatch couriers in one transaction",
         "requestBody": {
           "required": true,
@@ -890,7 +1627,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["couriers"],
+                "required": [
+                  "couriers"
+                ],
                 "properties": {
                   "couriers": {
                     "type": "array",
@@ -898,12 +1637,35 @@
                     "maxItems": 100,
                     "items": {
                       "type": "object",
-                      "required": ["fullName", "phone", "vehicleType"],
+                      "required": [
+                        "fullName",
+                        "phone",
+                        "vehicleType"
+                      ],
                       "properties": {
-                        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
-                        "phone": { "type": "string", "minLength": 1, "maxLength": 20 },
-                        "vehicleType": { "type": "string", "enum": ["foot", "bike", "scooter", "car"] },
-                        "orderId": { "type": "integer", "minimum": 1 }
+                        "fullName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "phone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "vehicleType": {
+                          "type": "string",
+                          "enum": [
+                            "foot",
+                            "bike",
+                            "scooter",
+                            "car"
+                          ]
+                        },
+                        "orderId": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
                       }
                     }
                   }
@@ -913,71 +1675,150 @@
           }
         },
         "responses": {
-          "201": { "description": "Couriers onboarded and dispatched atomically" },
-          "400": { "description": "INVALID_COURIERS_BATCH / INVALID_FULL_NAME / INVALID_PHONE / INVALID_VEHICLE_TYPE / DUPLICATE_COURIER_PHONE / DUPLICATE_ORDER_ID" },
-          "404": { "description": "ORDER_NOT_FOUND" },
-          "409": { "description": "COURIER_PHONE_ALREADY_EXISTS / ORDER_ALREADY_ASSIGNED / ORDER_NOT_DISPATCHABLE" }
+          "201": {
+            "description": "Couriers onboarded and dispatched atomically"
+          },
+          "400": {
+            "description": "INVALID_COURIERS_BATCH / INVALID_FULL_NAME / INVALID_PHONE / INVALID_VEHICLE_TYPE / DUPLICATE_COURIER_PHONE / DUPLICATE_ORDER_ID"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
+          },
+          "409": {
+            "description": "COURIER_PHONE_ALREADY_EXISTS / ORDER_ALREADY_ASSIGNED / ORDER_NOT_DISPATCHABLE"
+          }
         }
       }
     },
     "/couriers/active": {
       "get": {
-        "tags": ["M3 Delivery"],
+        "tags": [
+          "M3 Delivery"
+        ],
         "summary": "List active couriers filtered by vehicle type",
         "parameters": [
           {
             "name": "vehicleType",
             "in": "query",
             "required": true,
-            "schema": { "type": "string", "enum": ["foot", "bike", "scooter", "car"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "foot",
+                "bike",
+                "scooter",
+                "car"
+              ]
+            }
           }
         ],
         "responses": {
-          "200": { "description": "Active couriers matching vehicle type" },
-          "400": { "description": "INVALID_VEHICLE_TYPE" }
+          "200": {
+            "description": "Active couriers matching vehicle type"
+          },
+          "400": {
+            "description": "INVALID_VEHICLE_TYPE"
+          }
         }
       }
     },
     "/couriers/{courierId}": {
       "delete": {
-        "tags": ["M3 Delivery"],
+        "tags": [
+          "M3 Delivery"
+        ],
         "summary": "Soft-deactivate a courier without deleting historical orders",
         "parameters": [
-          { "name": "courierId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+          {
+            "name": "courierId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Courier deactivated" },
-          "400": { "description": "INVALID_COURIER_ID" },
-          "404": { "description": "COURIER_NOT_FOUND" },
-          "409": { "description": "COURIER_ALREADY_INACTIVE" }
+          "200": {
+            "description": "Courier deactivated"
+          },
+          "400": {
+            "description": "INVALID_COURIER_ID"
+          },
+          "404": {
+            "description": "COURIER_NOT_FOUND"
+          },
+          "409": {
+            "description": "COURIER_ALREADY_INACTIVE"
+          }
         }
       }
     },
     "/orders/awaiting-courier": {
       "get": {
-        "tags": ["M3 Delivery"],
+        "tags": [
+          "M3 Delivery"
+        ],
         "summary": "Paginated unassigned orders waiting for courier dispatch (FIFO)",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "schema": { "type": "string", "enum": ["created", "confirmed"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created",
+                "confirmed"
+              ]
+            }
           },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Page of orders awaiting courier with total count" },
-          "400": { "description": "INVALID_WAITING_STATUS / INVALID_PAGE / INVALID_LIMIT" }
+          "200": {
+            "description": "Page of orders awaiting courier with total count"
+          },
+          "400": {
+            "description": "INVALID_WAITING_STATUS / INVALID_PAGE / INVALID_LIMIT"
+          }
         }
       }
     },
     "/orders/{orderId}/status": {
       "patch": {
-        "tags": ["M3 Delivery"],
+        "tags": [
+          "M3 Delivery"
+        ],
         "summary": "Transition order status with expected-state check (race-safe)",
         "parameters": [
-          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -985,15 +1826,30 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["expectedStatus", "nextStatus"],
+                "required": [
+                  "expectedStatus",
+                  "nextStatus"
+                ],
                 "properties": {
                   "expectedStatus": {
                     "type": "string",
-                    "enum": ["created", "confirmed", "delivering", "delivered", "cancelled"]
+                    "enum": [
+                      "created",
+                      "confirmed",
+                      "delivering",
+                      "delivered",
+                      "cancelled"
+                    ]
                   },
                   "nextStatus": {
                     "type": "string",
-                    "enum": ["created", "confirmed", "delivering", "delivered", "cancelled"]
+                    "enum": [
+                      "created",
+                      "confirmed",
+                      "delivering",
+                      "delivered",
+                      "cancelled"
+                    ]
                   }
                 }
               }
@@ -1001,43 +1857,97 @@
           }
         },
         "responses": {
-          "200": { "description": "Order status updated" },
-          "400": { "description": "INVALID_ORDER_ID / INVALID_EXPECTED_STATUS / INVALID_NEXT_STATUS" },
-          "404": { "description": "ORDER_NOT_FOUND" },
-          "409": { "description": "INVALID_STATUS_TRANSITION / STALE_ORDER_STATUS / COURIER_REQUIRED" }
+          "200": {
+            "description": "Order status updated"
+          },
+          "400": {
+            "description": "INVALID_ORDER_ID / INVALID_EXPECTED_STATUS / INVALID_NEXT_STATUS"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
+          },
+          "409": {
+            "description": "INVALID_STATUS_TRANSITION / STALE_ORDER_STATUS / COURIER_REQUIRED"
+          }
         }
       }
     },
     "/analytics/delivery-performance": {
       "get": {
-        "tags": ["M3 Delivery"],
+        "tags": [
+          "M3 Delivery"
+        ],
         "summary": "Q3 — delivery performance per courier and vehicle type using updated_at - created_at proxy",
         "responses": {
-          "200": { "description": "Delivery analytics rows ordered by delivered count and proxy duration" }
+          "200": {
+            "description": "Delivery analytics rows ordered by delivered count and proxy duration"
+          }
         }
       }
     }
   },
   "components": {
     "parameters": {
-      "CustomerId": { "name": "customerId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+      "CustomerId": {
+        "name": "customerId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     },
     "schemas": {
-      "Phone": { "type": "string", "nullable": true, "minLength": 1, "maxLength": 40 },
+      "Phone": {
+        "type": "string",
+        "nullable": true,
+        "minLength": 1,
+        "maxLength": 40
+      },
       "CheckoutDetails": {
         "type": "object",
-        "required": ["restaurantId", "deliveryAddress", "paymentMethod", "items"],
+        "required": [
+          "restaurantId",
+          "deliveryAddress",
+          "paymentMethod",
+          "items"
+        ],
         "properties": {
-          "restaurantId": { "type": "integer", "minimum": 1 },
-          "deliveryAddress": { "type": "string", "minLength": 1, "maxLength": 255 },
-          "paymentMethod": { "type": "string", "enum": ["cash", "card"] },
+          "restaurantId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "card"
+            ]
+          },
           "items": {
-            "type": "array", "minItems": 1,
+            "type": "array",
+            "minItems": 1,
             "items": {
-              "type": "object", "required": ["dishId", "quantity"],
+              "type": "object",
+              "required": [
+                "dishId",
+                "quantity"
+              ],
               "properties": {
-                "dishId": { "type": "integer", "minimum": 1 },
-                "quantity": { "type": "integer", "minimum": 1 }
+                "dishId": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
               }
             }
           }
