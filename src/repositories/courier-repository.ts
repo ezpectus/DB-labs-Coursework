@@ -24,7 +24,7 @@ export function assignCourierIfUnassigned(
   courierId: number,
 ) {
   return db.order.updateMany({
-    where: { id: orderId, courierId: null },
+    where: { id: orderId, courierId: null, status: { in: ["created", "confirmed"] } },
     data: { courierId },
   });
 }

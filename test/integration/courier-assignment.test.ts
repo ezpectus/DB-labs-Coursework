@@ -95,6 +95,25 @@ integrationDescribe("courier assignment race", () => {
     expect([courierA.id, courierB.id]).toContain(reloaded!.courierId);
   });
 
+  it("rejects assignment to orders in terminal states", async () => {
+    const { order, courierA } = await seedOrderAndCouriers();
+
+    await db!.order.update({ where: { id: order.id }, data: { status: "cancelled" } });
+    await expect(assignCourier({ orderId: order.id, courierId: courierA.id }, db!)).rejects.toMatchObject({
+      code: "ORDER_NOT_ASSIGNABLE",
+      statusCode: 409,
+    });
+
+    await db!.order.update({ where: { id: order.id }, data: { status: "delivered" } });
+    await expect(assignCourier({ orderId: order.id, courierId: courierA.id }, db!)).rejects.toMatchObject({
+      code: "ORDER_NOT_ASSIGNABLE",
+      statusCode: 409,
+    });
+
+    const reloaded = await db!.order.findUnique({ where: { id: order.id } });
+    expect(reloaded!.courierId).toBeNull();
+  });
+
   it("returns 409 when assigning to an already assigned order", async () => {
     const { order, courierA, courierB } = await seedOrderAndCouriers();
     await assignCourier({ orderId: order.id, courierId: courierA.id }, db!);

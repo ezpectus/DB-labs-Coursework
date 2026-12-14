@@ -30,5 +30,8 @@ export async function assignCourier(
   if (!order) {
     throw new AppError("ORDER_NOT_FOUND", 404);
   }
-  throw new AppError("ORDER_ALREADY_ASSIGNED", 409);
+  if (order.courierId !== null) {
+    throw new AppError("ORDER_ALREADY_ASSIGNED", 409);
+  }
+  throw new AppError("ORDER_NOT_ASSIGNABLE", 409);
 }
