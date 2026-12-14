@@ -2,8 +2,6 @@
 // Files: src/http/restaurant-routes.ts
 import { Router } from "express";
 import * as service from "../services/restaurant-service";
-import { buildRestaurantRouter } from "./restaurant-routes";
-router.use(buildRestaurantRouter());
 
 const num = (value: unknown) => (value === undefined ? undefined : Number(value));
 
