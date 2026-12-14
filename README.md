@@ -142,6 +142,8 @@ Integration tests для всіх DB-операцій, результатів а
 | [`docs/m2-restaurants.md`](docs/m2-restaurants.md) | Ресторан: створення з меню, конкурентно-безпечний профіль, деактивація, каталожні SELECT-и, Q2 |
 | [`docs/m3-delivery.md`](docs/m3-delivery.md) | Кур'єри, машина статусів замовлення, batch-онбординг, Q3 |
 | [`docs/m6-catalog.md`](docs/m6-catalog.md) | Категорії й життєвий цикл страв, пошук, Q7 stock-risk |
+| [`docs/m5-payments.md`](docs/m5-payments.md) | Платежі: batch settlement, refund-гонки, pending-прибирання, Q5 |
+| [`docs/m7-order-items.md`](docs/m7-order-items.md) | Редагування позицій з optimistic lock, reorder за поточними цінами, Q6 retention |
 | [`docs/m4-customers.md`](docs/m4-customers.md) | Реєстрація клієнта з першим замовленням, зміна телефону, видалення замовлення з поверненням страв у запас і LTV |
 | [`docs/labs-mapping.md`](docs/labs-mapping.md) | Як концепції лабораторних 1-6 застосовані в курсовій |
 
