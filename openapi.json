@@ -391,6 +391,139 @@
         }
       }
     },
+    "/restaurants": {
+      "post": {
+        "tags": ["M2 Restaurants"],
+        "summary": "M2.1 — create restaurant with initial menu atomically (2-50 dishes, rollback leaves zero rows)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "city", "dishes"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "city": { "type": "string", "maxLength": 100 },
+                  "cuisineType": { "type": ["string", "null"], "maxLength": 50 },
+                  "dishes": {
+                    "type": "array", "minItems": 2, "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "required": ["name", "price", "stockCount"],
+                      "properties": {
+                        "name": { "type": "string", "maxLength": 120 },
+                        "price": { "type": "string", "pattern": "^\\d{1,8}(\\.\\d{1,2})?$" },
+                        "stockCount": { "type": "integer", "minimum": 0 },
+                        "categoryId": { "type": ["integer", "null"], "minimum": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Restaurant created with dishes" },
+          "400": { "description": "INVALID_* validation codes" },
+          "404": { "description": "DISH_CATEGORY_NOT_FOUND" }
+        }
+      },
+      "get": {
+        "tags": ["M2 Restaurants"],
+        "summary": "M2.4 — list active restaurants by cuisine, case-insensitive exact match, paginated",
+        "parameters": [
+          { "name": "cuisine", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 50 } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "items/total/page/limit, sorted by name then id" },
+          "400": { "description": "INVALID_CUISINE_TYPE / INVALID_PAGE / INVALID_LIMIT" }
+        }
+      }
+    },
+    "/restaurants/{restaurantId}/profile": {
+      "patch": {
+        "tags": ["M2 Restaurants"],
+        "summary": "M2.2 — conditional profile update: expected values act as optimistic-lock gate, exactly one concurrent winner",
+        "parameters": [
+          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["restaurantId", "expectedName", "expectedCity", "expectedCuisineType", "name", "city", "cuisineType"],
+                "properties": {
+                  "restaurantId": { "type": "integer", "minimum": 1 },
+                  "expectedName": { "type": "string" },
+                  "expectedCity": { "type": "string" },
+                  "expectedCuisineType": { "type": ["string", "null"] },
+                  "name": { "type": "string", "maxLength": 120 },
+                  "city": { "type": "string", "maxLength": 100 },
+                  "cuisineType": { "type": ["string", "null"], "maxLength": 50 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated restaurant" },
+          "400": { "description": "NO_RESTAURANT_CHANGE / INVALID_*" },
+          "404": { "description": "RESTAURANT_NOT_FOUND (missing or inactive)" },
+          "409": { "description": "STALE_RESTAURANT_UPDATE — expected values no longer match" }
+        }
+      }
+    },
+    "/restaurants/{restaurantId}": {
+      "delete": {
+        "tags": ["M2 Restaurants"],
+        "summary": "M2.3 — deactivate restaurant (soft): open deliveries finish, order history fully preserved",
+        "parameters": [
+          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Deactivated restaurant row" },
+          "404": { "description": "RESTAURANT_NOT_FOUND" },
+          "409": { "description": "RESTAURANT_ALREADY_INACTIVE" }
+        }
+      }
+    },
+    "/restaurants/{restaurantId}/menu/filtered": {
+      "get": {
+        "tags": ["M2 Restaurants"],
+        "summary": "M2.5 — available dishes of the restaurant filtered by category and exact-decimal price range",
+        "parameters": [
+          { "name": "restaurantId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "minPrice", "in": "query", "schema": { "type": "string", "pattern": "^\\d{1,8}(\\.\\d{1,2})?$" } },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "string", "pattern": "^\\d{1,8}(\\.\\d{1,2})?$" } }
+        ],
+        "responses": {
+          "200": { "description": "Dishes sorted by price then id" },
+          "400": { "description": "INVALID_PRICE_RANGE / INVALID_*" },
+          "404": { "description": "RESTAURANT_NOT_FOUND" }
+        }
+      }
+    },
+    "/analytics/top-dishes": {
+      "get": {
+        "tags": ["M2 Restaurants"],
+        "summary": "Q2 — top-3 dishes in category by quantity sold, delivered orders only; ties broken by revenue then id",
+        "parameters": [
+          { "name": "categoryId", "in": "query", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "dishId/dishName/totalQty/totalRevenue (exact decimal string)" },
+          "400": { "description": "INVALID_CATEGORY_ID" },
+          "404": { "description": "CATEGORY_NOT_FOUND" }
+        }
+      }
+    },
     "/payments/cod/batch-settle": {
       "post": {
         "summary": "Batch-settle delivered COD orders — atomic, all-or-nothing",
