@@ -28,12 +28,12 @@ Vitest + Docker Compose**.
 | Учасник | GitHub-профіль |
 |---------|----------------|
 | Степаненко Денис (ІМ-051), тимлід | [@ezpectus](https://github.com/ezpectus) |
-| kqbhopperR1 | [@2YGitLeader](https://github.com/2YGitLeader) |
-| Oleksii | [@Jutsu78](https://github.com/Jutsu78) |
-| Kyrylo | [@kirgafan](https://github.com/kirgafan) |
-| Andrey Konkus | [@konkusandrey-gif](https://github.com/konkusandrey-gif) |
-| Oleksandr-C-S | [@Oleksandr-C-S](https://github.com/Oleksandr-C-S) |
-| sanyalovemoney | [@sanyalovemoney](https://github.com/sanyalovemoney) |
+| Шершньов Кирилло (ІМ-051) | [@2YGitLeader](https://github.com/2YGitLeader) |
+| Тараєв Олексій (ІМ-051) | [@Jutsu78](https://github.com/Jutsu78) |
+| Кузнецов Кирилл (ІМ-051) | [@kirgafan](https://github.com/kirgafan) |
+| Конкус Андрій (ІМ-051) | [@konkusandrey-gif](https://github.com/konkusandrey-gif) |
+| Чакун Олександр (ІМ-051) | [@Oleksandr-C-S](https://github.com/Oleksandr-C-S) |
+| Машута Олександр (ІМ-051) | [@sanyalovemoney](https://github.com/sanyalovemoney) |
 
 ## Документація
 
