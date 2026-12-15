@@ -86,6 +86,11 @@ Integration-тест `test/integration/restaurant-m2.test.ts` перевіряє
 підкладених рівних кількостях, і порожню категорію (порожній масив, а не
 помилка), і `CATEGORY_NOT_FOUND` для неіснуючої категорії.
 
+**Приклад виводу** (`GET /api/analytics/top-dishes?categoryId=13&limit=3`, демо-дані):
+
+| dishId | dishName | totalQty | totalRevenue |
+|--------|----------|----------|--------------|
+| 15 | Tiramisu | 1 | 95.00 |
 
 ## Q3 — аналітика доставок по кур'єрах і типах транспорту
 
@@ -143,6 +148,18 @@ SELECT
 FROM courier_deliveries
 ORDER BY delivered_orders DESC, avg_proxy_delivery_minutes ASC, courier_id ASC
 
+**Приклад виводу** (ілюстративний — на демо-даних без завершених
+доставок запит повертає порожній масив; рядки показують форму
+результату для доби з доставками):
+
+| courier_id | full_name | vehicle_type | deliveries | avg_delivery_minutes | rank_in_vehicle |
+|------------|-----------|--------------|------------|----------------------|-----------------|
+| 3 | Petro Koval | scooter | 5 | 27.4 | 1 |
+| 7 | Anna Savchuk | bike | 4 | 31.8 | 2 |
+| 2 | Ivan Melnyk | car | 3 | 35.1 | 1 |
+
+RANK рахується окремо всередині кожного типу транспорту — лідер
+scooter не змагається з лідером car напряму.
 
 ## Q4. LTV клієнтів
 
@@ -180,6 +197,14 @@ ORDER BY ltv DESC, "customerId" ASC
 | Ivan Bondar | 1 | 240,00 | regular |
 
 Запит реалізовано в [репозиторії клієнтів](../src/repositories/customer-account-repository.ts). [Інтеграційний тест](../test/integration/customers-m4.test.ts) перевіряє клієнта без замовлень і межу між `regular` та `vip` на сумах 499,99 і 500,00 грн.
+
+**Приклад виводу** (`GET /api/analytics/customer-ltv`, демо-дані):
+
+| customerId | fullName | deliveredOrders | ltv | tier |
+|------------|----------|-----------------|-----|------|
+| 7 | Oleksandr Shevchenko | 2 | 820 | vip |
+| 8 | Maria Kovalenko | 1 | 310 | regular |
+| 9 | Ivan Bondar | 1 | 240 | regular |
 
 ## Q5 — середній чек по ресторанах і місяцях
 
@@ -310,3 +335,13 @@ UTC-бакет явно через `AT TIME ZONE 'UTC'`, бо інакше ре�
 ## Q7 — M6: ризик вичерпання запасів страв
 
 Бізнес-питання: які доступні страви активних ресторанів потребують поповнення запасу за поточної швидкості продажів? Реалізація: `queryStockRisk` у `src/repositories/catalog-repository.ts`. CTE агрегує delivered orders за останні 30 днів за `created_at` (proxy дати продажу). LEFT JOIN включає страви без продажів; `NULLIF` захищає від ділення на нуль. Наприклад, 10 проданих порцій за 30 днів і запас 5 дають 15 днів покриття (`at_risk`). SQL, категорії ризику та приклади API описано в [m6-catalog.md](m6-catalog.md).
+
+**Приклад виводу** (`GET /api/analytics/stock-risk?days=7`, демо-дані):
+
+| dish_id | dish_name | stock_count | sold_30d | avg_daily_sales | days_of_stock | risk |
+|---------|-----------|-------------|----------|-----------------|---------------|------|
+| 13 | Margherita | 28 | 0 | 0 | null | no_recent_sales |
+| 14 | Quattro Formaggi | 25 | 0 | 0 | null | no_recent_sales |
+
+На демо-даних продажі старші за вікно, тому ризик `no_recent_sales`;
+після checkout-ів у вікні з'являються рівні `ok` / `low` / `critical`.
