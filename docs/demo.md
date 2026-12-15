@@ -78,3 +78,36 @@ maintenance db `postgres`, username `postgres`. **Важливо: спочатк
    IS NULL` — race-доказ у `test/integration/courier-assignment.test.ts`).
 - DELETE `/api/customers/{id}` — soft-delete; після нього checkout цим
    клієнтом дає 404, а історія замовлень у pgAdmin на місці.
+
+## Сценарії пакетів M2–M7 (швидкі точки в Swagger)
+
+Кожен пакет демонструється тим же прийомом «стан до → виклик → стан
+після» в pgAdmin:
+
+- **M2 ресторани**: POST `/api/restaurants` — створення зі стартовим
+  меню однією транзакцією; PATCH профілю з expected-значеннями → повтор
+  з тими самими expected дає 409 `STALE_RESTAURANT_UPDATE` (optimistic
+  locking без колонки версії); GET `/api/analytics/top-dishes` — Q2.
+- **M3 кур'єри**: PATCH `/api/orders/{id}/status` — машина статусів
+  created → confirmed → delivering → delivered; телепорт
+  created → delivered відхиляється 409 `INVALID_NEXT_STATUS`;
+  GET `/api/analytics/delivery-performance` — Q3 з RANK-вікном.
+- **M4 клієнти**: POST `/api/customers` з firstOrder — реєстрація і
+  перше замовлення однією транзакцією; PATCH `/api/customers/{id}/contact`
+  з expected-контактом → повтор дає 409 `STALE_CUSTOMER_CONTACT`;
+  GET `/api/analytics/customer-ltv` — Q4.
+- **M5 платежі**: POST `/api/payments/cod/batch-settle` — пачка готівкових
+  замовлень закривається цілком або жодного; POST refund → повторний
+  refund 409 `PAYMENT_ALREADY_REFUNDED`; GET `/api/analytics/average-check`
+  — Q5 з віконними функціями.
+- **M6 каталог**: PATCH `/api/dishes/{id}` з expected-ціною — умовне
+  оновлення; GET `/api/analytics/stock-risk` — Q7 прогнозує вичерпання
+  запасів за темпом продажів.
+- **M7 позиції**: PUT `/api/orders/{id}/items` з `expectedUpdatedAt` —
+  повтор з тою самою міткою 409 `STALE_ORDER_UPDATED`; POST
+  `/api/orders/{id}/reorder` — повтор за поточними цінами;
+  GET `/api/analytics/customer-retention` — Q6 когорти.
+
+Загальна фраза для всіх: *«Усі умовні оновлення — це один UPDATE з
+очікуваним станом у WHERE. Два конкурентні запити не можуть обидва
+виграти — PostgreSQL гарантує, що рядок матчиться лише одному»*.

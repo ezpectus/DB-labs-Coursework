@@ -1,6 +1,6 @@
 # M1 — base service contracts
 
-M1 is the base layer other packages build on: checkout, courier assignment, customer soft-delete, menu and order-history queries, Q1 revenue analytics. HTTP routing now exists on top of these contracts (`src/http/routes.ts`); M5 payments are integrated, M7 order-items services are implemented with HTTP wiring in progress. All contracts below are verified by integration tests on PostgreSQL (`npm test` — unit + integration, all green).
+M1 is the base layer other packages build on: checkout, courier assignment, customer soft-delete, menu and order-history queries, Q1 revenue analytics. HTTP routing exists on top of these contracts (`src/http/routes.ts`); as of 14.12 all seven packages M1-M7 are integrated with full HTTP wiring. All contracts below are verified by integration tests on PostgreSQL (`npm test` — unit + integration, all green; 118 integration tests total across packages).
 
 ## Checkout contract
 
