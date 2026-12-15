@@ -49,13 +49,36 @@ HTTP API працює: REST endpoints + Swagger UI на `/docs` поверх с�
 саме так — [`docs/architecture.md`](docs/architecture.md). Контракти
 базового шару — [`docs/m1-checkout.md`](docs/m1-checkout.md).
 
-## Що буде далі
+## Приклади використання API
+
+Базовий URL — `http://localhost:3000/api`. Checkout з кількома позиціями
+однією транзакцією:
+
+```bash
+curl -X POST http://localhost:3000/api/orders \
+  -H "content-type: application/json" \
+  -d '{"customerId": 1, "restaurantId": 2, "deliveryAddress": "Khreshchatyk 1",
+       "paymentMethod": "cash", "items": [{"dishId": 22, "quantity": 2}]}'
+```
+
+Аналітика — топ страв категорії за продажами (Q2):
+
+```bash
+curl "http://localhost:3000/api/analytics/top-dishes?categoryId=13&limit=3"
+```
+
+Повний інтерактивний каталог усіх ендпоінтів — Swagger UI на `/docs`,
+покроковий демо-сценарій із гонками і відмовами — [`docs/demo.md`](docs/demo.md).
+Демо-дані наповнюються скриптом `npm run db:seed` (див. `scripts/seed.ts`).
+
+## Як розподілена робота
 
 За методичкою на кожного учасника: 1 create + 1 update + 1 delete +
-2 select + 1 analytic query. Розподіл по пакетах M1-M7, стан виконання
-й відкриті пункти — на дошці [`docs/task-board.md`](docs/task-board.md).
+2 select + 1 analytic query. Усі сім пакетів M1-M7 виконані; хто що
+зробив — у [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md), стан і приймальні
+прогони — на дошці [`docs/task-board.md`](docs/task-board.md).
 
-Цільовий демо-шлях: Swagger UI для інтерактивних REST-викликів,
+Демо-шлях захисту: Swagger UI для інтерактивних REST-викликів,
 Postman для повторюваних і конкурентних запитів, pgAdmin для перевірки
 стану БД та аналітичного SQL.
 
